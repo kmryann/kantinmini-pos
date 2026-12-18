@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "@/components/Icon";
 import { useCustomer } from "@/components/CustomerProvider";
 import { useToast } from "@/components/ToastProvider";
@@ -32,10 +32,17 @@ function OptionGroups({
       {groups.map((group) => (
         <div className="option-group" key={group.id}>
           <h3>
-            {localized(group.label, lang)}
-            {group.required !== false ? (
-              <span className="option-required">{requiredLabel}</span>
-            ) : null}
+            <span className="option-group-title">
+              {localized(group.label, lang)}
+              {group.required !== false ? (
+                <span className="option-required">{requiredLabel}</span>
+              ) : null}
+            </span>
+            <span className="option-count">
+              {lang === "id"
+                ? `Pilih 1 dari ${group.choices.length}`
+                : `Pick 1 of ${group.choices.length}`}
+            </span>
           </h3>
           <div className="option-choice-list">
             {group.choices.map((choice) => (
@@ -73,6 +80,9 @@ export function OrderClient({ initialMenu }: { initialMenu: MenuPayload }) {
   const [selections, setSelections] = useState<Record<string, string>>({});
   const [detailClosing, setDetailClosing] = useState(false);
   const [customClosing, setCustomClosing] = useState(false);
+  const tabsRef = useRef<HTMLDivElement | null>(null);
+  const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const [indicatorStyle, setIndicatorStyle] = useState({ left: 0, width: 0, ready: false });
 
   const modalOpen = Boolean(detailItem || customItem);
 
@@ -245,7 +255,32 @@ export function OrderClient({ initialMenu }: { initialMenu: MenuPayload }) {
     closeCustom();
   };
 
-  const categories = [{ id: "all", name: { id: "Semua", en: "All" } }, ...menuCategories];
+  const categories = useMemo(
+    () => [{ id: "all", name: { id: "Semua", en: "All" } }, ...menuCategories],
+    [menuCategories],
+  );
+
+  const syncTabIndicator = useCallback(() => {
+    const container = tabsRef.current;
+    const activeBtn = tabRefs.current[activeCategory];
+    if (!container || !activeBtn) return;
+    const inset = 10;
+    const left = activeBtn.offsetLeft + inset;
+    const width = Math.max(0, activeBtn.offsetWidth - inset * 2);
+    setIndicatorStyle({ left, width, ready: true });
+    if (container.scrollWidth > container.clientWidth) {
+      activeBtn.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
+    }
+  }, [activeCategory]);
+
+  useLayoutEffect(() => {
+    syncTabIndicator();
+  }, [syncTabIndicator, lang, categories]);
+
+  useEffect(() => {
+    window.addEventListener("resize", syncTabIndicator);
+    return () => window.removeEventListener("resize", syncTabIndicator);
+  }, [syncTabIndicator]);
 
   return (
     <>
@@ -270,9 +305,12 @@ export function OrderClient({ initialMenu }: { initialMenu: MenuPayload }) {
                 placeholder={t("order.searchPlaceholder")}
               />
             </div>
-            <div className="category-tabs" role="tablist" aria-label="Kategori menu">
+            <div className="category-tabs" ref={tabsRef} role="tablist" aria-label="Kategori menu">
               {categories.map((category) => (
                 <button
+                  ref={(el) => {
+                    tabRefs.current[category.id] = el;
+                  }}
                   className={`cat-tab ${activeCategory === category.id ? "is-active" : ""}`}
                   type="button"
                   role="tab"
@@ -283,6 +321,15 @@ export function OrderClient({ initialMenu }: { initialMenu: MenuPayload }) {
                   {localized(category.name, lang)}
                 </button>
               ))}
+              <span
+                className="cat-tab-indicator"
+                aria-hidden="true"
+                style={{
+                  transform: `translateX(${indicatorStyle.left}px)`,
+                  width: `${indicatorStyle.width}px`,
+                  opacity: indicatorStyle.ready ? 1 : 0,
+                }}
+              />
             </div>
           </div>
         </div>

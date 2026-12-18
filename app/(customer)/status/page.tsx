@@ -148,8 +148,9 @@ export default function StatusPage() {
         : t("status.pending");
 
   return (
-    <main className="cust-main cust-narrow cust-page">
-      <div className="status-hero">
+    <main className="cust-main cust-narrow cust-page status-page">
+      <div className="status-col-left">
+        <div className="status-hero">
         <div className="status-hero-top">
           <div>
             <p className="status-code-label">{t("status.orderCode")}</p>
@@ -234,8 +235,10 @@ export default function StatusPage() {
           )}
         </div>
       ) : null}
+      </div>
 
-      <div className="status-details">
+      <div className="status-col-right">
+        <div className="status-details">
         <div className="status-details-head">
           <h2>{t("status.details")}</h2>
           <span>{t("common.items", { count })}</span>
@@ -271,6 +274,7 @@ export default function StatusPage() {
         </button>
         <Link className="btn btn-primary" href="/order">{t("status.newOrder")}</Link>
         <Link className="btn btn-outline" href="/">{t("status.home")}</Link>
+      </div>
       </div>
 
       <div className="receipt-print print-area" aria-hidden="true">

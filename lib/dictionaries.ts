@@ -1,7 +1,7 @@
 // Generated from the static prototype dictionaries.
 export const dictionaries = {
   id: {
-  "pageTitle": "Kantin Mini Bandung — Masakan Rumahan Sejak 1986",
+  "pageTitle": "Kantin Mini Bandung · Masakan Rumahan Sejak 1986",
   "metaDescription": "Masakan rumahan hangat & ramah di kantong di Gang Melong Kaler I No. 1, Bandung. Katsu, Pempek Palembang, ayam geprek, mie, hingga minuman segar. Pesan online dengan mudah, bayar QRIS atau cash.",
   "skipLink": "Lewati ke konten",
   "langGroup": "Pilih bahasa",
@@ -636,7 +636,7 @@ export const dictionaries = {
   "status.print": "Cetak struk"
 },
   en: {
-  "pageTitle": "Kantin Mini Bandung — Home-Style Indonesian Food Since 1986",
+  "pageTitle": "Kantin Mini Bandung · Home-Style Indonesian Food Since 1986",
   "metaDescription": "Warm, pocket-friendly home-style Indonesian dishes at Gang Melong Kaler I No. 1, Bandung. Katsu, authentic Palembang Pempek, noodles, and refreshing drinks. Order online easily with QRIS or cash.",
   "skipLink": "Skip to content",
   "langGroup": "Choose language",

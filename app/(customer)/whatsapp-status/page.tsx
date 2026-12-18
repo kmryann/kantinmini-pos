@@ -63,7 +63,8 @@ export default function WhatsAppStatusPage() {
 
   return (
     <main className="cust-main cust-narrow cust-page wa-status-page">
-      <section className="wa-status-hero">
+      <div className="wa-status-col">
+        <section className="wa-status-hero">
         <span className="wa-status-mark"><Icon name="whatsapp" /></span>
         <p className="wa-status-kicker">{lang === "id" ? "Pesanan WhatsApp" : "WhatsApp order"}</p>
         <h2>
@@ -82,7 +83,31 @@ export default function WhatsAppStatusPage() {
         </a>
       </section>
 
-      <div className="status-details wa-status-details">
+        <section className="wa-review-card" aria-label={lang === "id" ? "Ulasan Google" : "Google Review"}>
+          <div className="wa-review-stars" aria-hidden="true">
+            <Icon name="star" />
+            <Icon name="star" />
+            <Icon name="star" />
+            <Icon name="star" />
+            <Icon name="star" />
+          </div>
+          <div className="wa-review-copy">
+            <h3>{lang === "id" ? "Suka dengan makanan kami?" : "Enjoying your meal?"}</h3>
+            <p>
+              {lang === "id"
+                ? "Bantu Kantin Mini makin dikenal dengan memberi ulasan singkat di Google."
+                : "Help Kantin Mini grow by leaving a quick review on Google."}
+            </p>
+          </div>
+          <a className="btn btn-mango btn-sm" href="/review" target="_blank" rel="noreferrer">
+            <Icon name="star" />
+            <span>{lang === "id" ? "Beri Ulasan di Google" : "Review on Google"}</span>
+          </a>
+        </section>
+      </div>
+
+      <div className="wa-status-main">
+        <div className="status-details wa-status-details">
         <div className="status-details-head">
           <h2>{t("status.details")}</h2>
           <span>{t("common.items", { count })}</span>
@@ -115,28 +140,7 @@ export default function WhatsAppStatusPage() {
         </button>
         <Link className="btn btn-primary" href="/order">{t("status.newOrder")}</Link>
       </div>
-
-      <section className="wa-review-card" aria-label={lang === "id" ? "Ulasan Google" : "Google Review"}>
-        <div className="wa-review-stars" aria-hidden="true">
-          <Icon name="star" />
-          <Icon name="star" />
-          <Icon name="star" />
-          <Icon name="star" />
-          <Icon name="star" />
-        </div>
-        <div className="wa-review-copy">
-          <h3>{lang === "id" ? "Suka dengan makanan kami?" : "Enjoying your meal?"}</h3>
-          <p>
-            {lang === "id"
-              ? "Bantu Kantin Mini makin dikenal dengan memberi ulasan singkat di Google."
-              : "Help Kantin Mini grow by leaving a quick review on Google."}
-          </p>
-        </div>
-        <a className="btn btn-outline btn-sm" href="/review" target="_blank" rel="noreferrer">
-          <Icon name="star" />
-          <span>{lang === "id" ? "Beri Ulasan di Google" : "Review on Google"}</span>
-        </a>
-      </section>
+      </div>
 
       <div className="receipt-print print-area" aria-hidden="true">
         <div className="receipt-paper" data-width="80">

@@ -436,6 +436,23 @@ b {
   background: var(--white);
 }
 
+.btn-mango {
+  background: var(--mango);
+  color: var(--ink);
+  box-shadow: 0 4px 12px rgba(242, 184, 75, 0.25);
+}
+
+.btn-mango:hover {
+  background: #ffd479;
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(242, 184, 75, 0.34);
+}
+
+.btn-mango:active {
+  transform: translateY(0);
+  box-shadow: 0 2px 8px rgba(242, 184, 75, 0.22);
+}
+
 .btn-sm {
   min-height: 38px;
   padding: 8px 14px;
@@ -3011,11 +3028,11 @@ b {
   gap: 9px;
   min-height: 50px;
   padding: 12px 19px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(14, 42, 34, 0.12);
   border-radius: 999px;
-  background: var(--green-deep);
-  color: var(--paper);
-  box-shadow: 0 14px 34px rgba(14, 42, 34, 0.28);
+  background: var(--mango);
+  color: var(--ink);
+  box-shadow: 0 14px 34px rgba(14, 42, 34, 0.24);
   font-size: 0.86rem;
   font-weight: 700;
   opacity: 0;
@@ -3027,11 +3044,11 @@ b {
 .landing-order-fab .icon {
   width: 17px;
   height: 17px;
-  color: var(--mango);
+  color: var(--ink);
 }
 
 .landing-order-fab:hover {
-  background: var(--ink);
+  background: #ffd479;
   transform: translateY(-2px);
 }
 

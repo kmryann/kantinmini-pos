@@ -451,21 +451,21 @@ export default function LandingPage() {
             </div>
             <ol className="how-steps">
               <li className="step">
-                <span className="step-num" aria-hidden="true">01</span>
+                <span className="step-num" aria-hidden="true">1</span>
                 <div className="step-copy">
                   <h3>{t(isWhatsappMode ? "stepWa1Title" : "step1Title")}</h3>
                   <p>{t(isWhatsappMode ? "stepWa1Body" : "step1Body")}</p>
                 </div>
               </li>
               <li className="step">
-                <span className="step-num" aria-hidden="true">02</span>
+                <span className="step-num" aria-hidden="true">2</span>
                 <div className="step-copy">
                   <h3>{t(isWhatsappMode ? "stepWa2Title" : "step2Title")}</h3>
                   <p>{t(isWhatsappMode ? "stepWa2Body" : "step2Body")}</p>
                 </div>
               </li>
               <li className="step">
-                <span className="step-num" aria-hidden="true">03</span>
+                <span className="step-num" aria-hidden="true">3</span>
                 <div className="step-copy">
                   <h3>{t(isWhatsappMode ? "stepWa3Title" : "step3Title")}</h3>
                   <p>{t(isWhatsappMode ? "stepWa3Body" : "step3Body")}</p>
@@ -500,7 +500,7 @@ export default function LandingPage() {
                   <Icon name="pin" />
                   <span>{extra.openMap}</span>
                 </a>
-                <a className="btn btn-outline btn-sm" href="/review" target="_blank" rel="noreferrer">
+                <a className="btn btn-mango btn-sm" href="/review" target="_blank" rel="noreferrer">
                   <Icon name="star" />
                   <span>{extra.leaveReview}</span>
                 </a>
@@ -574,7 +574,6 @@ export default function LandingPage() {
         </div>
         <div className="shell footer-bottom">
           <p>© 2026 Kantin Mini.</p>
-          <p>{t("footerNote")}</p>
           {/* <LanguageSwitch dark /> */}
         </div>
       </footer>

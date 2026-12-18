@@ -54,6 +54,7 @@ export default function CheckoutPage() {
   const [nameError, setNameError] = useState(false);
   const [timeError, setTimeError] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [redirecting, setRedirecting] = useState(false);
   const [qrisOpen, setQrisOpen] = useState(false);
 
   useModalBack(qrisOpen, () => setQrisOpen(false));
@@ -77,9 +78,19 @@ export default function CheckoutPage() {
   }, []);
 
   useEffect(() => {
-    document.body.classList.toggle("modal-open", qrisOpen);
+    document.body.classList.toggle("modal-open", qrisOpen && cart.length > 0 && !redirecting);
     return () => document.body.classList.remove("modal-open");
-  }, [qrisOpen]);
+  }, [qrisOpen, cart.length, redirecting]);
+
+  useEffect(() => {
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (!event.persisted) return;
+      setQrisOpen(false);
+      setRedirecting(false);
+    };
+    window.addEventListener("pageshow", onPageShow);
+    return () => window.removeEventListener("pageshow", onPageShow);
+  }, []);
 
   const isWhatsapp = settings.orderMode === "whatsapp";
   const typeLabel =
@@ -206,9 +217,11 @@ export default function CheckoutPage() {
       createdAt: new Date().toISOString(),
       waUrl,
     });
+    setQrisOpen(false);
+    setRedirecting(true);
     writeCart([]);
     clearCart();
-    window.location.assign("/whatsapp-status?send=1");
+    window.location.replace("/whatsapp-status?send=1");
   };
 
   const submit = async (event: FormEvent) => {
@@ -269,7 +282,13 @@ export default function CheckoutPage() {
 
   return (
     <main className="cust-main cust-narrow cust-page checkout-page">
-      {cart.length === 0 ? (
+      {redirecting ? (
+        <div className="empty-state">
+          <span className="empty-icon"><Icon name="whatsapp" /></span>
+          <h2>{lang === "id" ? "Menyiapkan pesanan…" : "Preparing order…"}</h2>
+          <p>{lang === "id" ? "Mengalihkan ke WhatsApp dan halaman status." : "Redirecting to WhatsApp and status page."}</p>
+        </div>
+      ) : cart.length === 0 ? (
         <div className="empty-state">
           <span className="empty-icon"><Icon name="cart" /></span>
           <h2>{t("cart.empty")}</h2>
@@ -289,7 +308,8 @@ export default function CheckoutPage() {
           </div>
 
           <form className="checkout-form" onSubmit={submit} noValidate>
-            <section className="payment-card checkout-summary-card">
+            <div className="checkout-aside">
+              <section className="payment-card checkout-summary-card">
               <h2><Icon name="receipt" /><span>{t("payment.summary")}</span></h2>
               <div className="checkout-item-list">
                 {itemLines.map((line, index) => (
@@ -336,9 +356,23 @@ export default function CheckoutPage() {
                   </div>
                 ))}
               </div>
-            </section>
+              </section>
 
-            <section className="payment-card" id="checkout-order-type">
+              <div className="checkout-bar">
+                <div className="bar-inner">
+                  <div className="checkout-bar-copy">
+                    <small>{t("cart.total")}</small>
+                    <strong>{formatIDR(checkoutTotal)}</strong>
+                  </div>
+                  <button className="btn btn-primary" type="submit" disabled={submitting || !settingsLoaded}>
+                    {!settingsLoaded ? (lang === "id" ? "Memuat…" : "Loading…") : primaryLabel}
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div className="checkout-fields">
+              <section className="payment-card" id="checkout-order-type">
               <h2><Icon name="bag" /><span>{lang === "id" ? "Detail pesanan" : "Order details"}</span></h2>
               <div className="pay-field">
                 <span className="checkout-field-label">
@@ -458,23 +492,12 @@ export default function CheckoutPage() {
                 ))}
               </div>
             </section>
-
-            <div className="checkout-bar">
-              <div className="bar-inner">
-                <div className="checkout-bar-copy">
-                  <small>{t("cart.total")}</small>
-                  <strong>{formatIDR(checkoutTotal)}</strong>
-                </div>
-                <button className="btn btn-primary" type="submit" disabled={submitting || !settingsLoaded}>
-                  {!settingsLoaded ? (lang === "id" ? "Memuat…" : "Loading…") : primaryLabel}
-                </button>
-              </div>
             </div>
           </form>
         </>
       )}
 
-      {qrisOpen ? (
+      {qrisOpen && cart.length > 0 && !redirecting ? (
         <div className="modal is-open" role="dialog" aria-modal="true" aria-labelledby="checkout-qris-title">
           <div className="modal-card checkout-qris-modal">
             <div className="modal-head checkout-qris-head">
