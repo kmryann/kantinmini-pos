@@ -52,3 +52,6 @@ pnpm-debug.log*
 
 # Lighthouse reports
 *kantinmini*.json
+
+# Local print assets
+/public/assets/print/

@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { SITE_NAME, SITE_URL } from "@/lib/seo";
 
-const ORDER_TITLE = "Daftar Menu · Kantin Mini Bandung";
+const ORDER_TITLE = "Daftar Menu - Kantin Mini";
 const ORDER_DESCRIPTION =
-  "Lihat daftar menu lengkap dan harga Kantin Mini Bandung: aneka ayam, katsu, pempek, mie, hingga minuman segar. Pesan online dengan mudah untuk makan di tempat atau bawa pulang.";
+  "Lihat daftar menu lengkap dan harga Kantin Mini di Bandung: aneka ayam, katsu, pempek, mie, hingga minuman segar. Pesan online dengan mudah!";
 
 export const metadata: Metadata = {
   title: ORDER_TITLE,

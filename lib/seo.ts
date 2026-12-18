@@ -6,9 +6,9 @@ export const SITE_URL = (
 
 export const SITE_NAME = "Kantin Mini";
 
-export const DEFAULT_TITLE = "Kantin Mini Bandung · Masakan Rumahan Sejak 1986";
+export const DEFAULT_TITLE = "Kantin Mini - Masakan Rumahan";
 export const DEFAULT_DESCRIPTION =
-  "Masakan rumahan hangat & ramah di kantong di Gang Melong Kaler I No. 1, Bandung. Katsu, Pempek Palembang, ayam geprek, mie, hingga minuman segar. Pesan online dengan mudah, bayar QRIS atau cash.";
+  "Masakan rumahan hangat di Gang Melong Kaler I No. 1, Bandung sejak 1986. Sedia chicken katsu, pempek, ayam geprek & minuman segar. Pesan online!";
 
 export const NOINDEX_ROBOTS: Metadata["robots"] = {
   index: false,
