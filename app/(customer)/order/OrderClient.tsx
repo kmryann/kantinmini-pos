@@ -6,12 +6,58 @@ import { Icon } from "@/components/Icon";
 import { useCustomer } from "@/components/CustomerProvider";
 import { useToast } from "@/components/ToastProvider";
 import { formatIDR } from "@/lib/format";
-import type { MenuItem } from "@/lib/api-types";
+import type { Lang, MenuItem, MenuOptionGroup, MenuPayload } from "@/lib/api-types";
 import { localized, optionLabelsFor } from "@/lib/order-utils";
 import { useMenuData } from "@/lib/use-menu";
-import type { MenuPayload } from "@/lib/api-types";
 import { useModalBack } from "@/lib/use-modal-back";
 import { useLanguage } from "@/lib/i18n";
+
+function OptionGroups({
+  groups,
+  selections,
+  onSelect,
+  lang,
+  requiredLabel,
+  namePrefix,
+}: {
+  groups: MenuOptionGroup[];
+  selections: Record<string, string>;
+  onSelect: (groupId: string, choiceId: string) => void;
+  lang: Lang;
+  requiredLabel: string;
+  namePrefix: string;
+}) {
+  return (
+    <div className="option-groups">
+      {groups.map((group) => (
+        <div className="option-group" key={group.id}>
+          <h3>
+            {localized(group.label, lang)}
+            {group.required !== false ? (
+              <span className="option-required">{requiredLabel}</span>
+            ) : null}
+          </h3>
+          <div className="option-choice-list">
+            {group.choices.map((choice) => (
+              <label
+                className={`option-choice ${selections[group.id] === choice.id ? "is-selected" : ""}`}
+                key={choice.id}
+              >
+                <span>{localized(choice.label, lang)}</span>
+                <input
+                  type="radio"
+                  name={`${namePrefix}-${group.id}`}
+                  checked={selections[group.id] === choice.id}
+                  onChange={() => onSelect(group.id, choice.id)}
+                />
+              </label>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
 
 export function OrderClient({ initialMenu }: { initialMenu: MenuPayload }) {
   const { t, lang } = useLanguage();
@@ -99,6 +145,7 @@ export function OrderClient({ initialMenu }: { initialMenu: MenuPayload }) {
   const openDetail = (item: MenuItem) => {
     setDetailClosing(false);
     setDetailItem(item);
+    setSelections({});
   };
 
   const openCustomize = (item: MenuItem, qty: number, note: string) => {
@@ -169,26 +216,21 @@ export function OrderClient({ initialMenu }: { initialMenu: MenuPayload }) {
     else addItem(item, 1, [], "");
   };
 
+  const areOptionsComplete = (item: MenuItem) =>
+    item.options.every((group) => group.required === false || Boolean(selections[group.id]));
+
+  const selectedOptionIds = (item: MenuItem) =>
+    item.options.map((group) => selections[group.id]).filter(Boolean);
+
   const submitDetail = () => {
     if (!detailItem || !detailItem.available) return;
     if (detailItem.options.length) {
-      const item = detailItem;
-      setDetailItem(null);
-      setDetailClosing(false);
-      openCustomize(item, 1, "");
+      if (!areOptionsComplete(detailItem)) return;
+      addItem(detailItem, 1, selectedOptionIds(detailItem), "");
+      closeDetail();
     } else {
       addItem(detailItem, 1, [], "");
     }
-  };
-
-  const incrementDetail = (item: MenuItem) => {
-    if (item.options.length) {
-      setDetailItem(null);
-      setDetailClosing(false);
-      openCustomize(item, 1, "");
-      return;
-    }
-    incrementMenu(item);
   };
 
   useModalBack(Boolean(detailItem || customItem), () => {
@@ -198,9 +240,8 @@ export function OrderClient({ initialMenu }: { initialMenu: MenuPayload }) {
 
   const confirmCustomize = () => {
     if (!customItem) return;
-    const complete = customItem.options.every((group) => selections[group.id]);
-    if (!complete) return;
-    addItem(customItem, customQty, Object.values(selections), customNote);
+    if (!areOptionsComplete(customItem)) return;
+    addItem(customItem, customQty, selectedOptionIds(customItem), customNote);
     closeCustom();
   };
 
@@ -375,27 +416,56 @@ export function OrderClient({ initialMenu }: { initialMenu: MenuPayload }) {
           aria-labelledby="detail-name"
           onClick={(event) => { if (event.target === event.currentTarget) closeDetail(); }}
         >
-          <div className="sheet detail-sheet">
-            <div className="sheet-media">
-              <img src={detailItem.image} alt={menuName(detailItem)} />
-              <button
-                className="sheet-close"
-                type="button"
-                aria-label={t("common.close")}
-                onClick={closeDetail}
-              >
-                <Icon name="x" />
-              </button>
-            </div>
-            <div className="sheet-body detail-body">
-              <h2 id="detail-name">{menuName(detailItem)}</h2>
-              <span className="sheet-price">{formatIDR(detailItem.price)}</span>
-              <p className="sheet-desc">{menuDesc(detailItem)}</p>
+          <div className={`sheet detail-sheet ${detailItem.options.length ? "has-options" : ""}`}>
+            <button
+              className="sheet-close"
+              type="button"
+              aria-label={t("common.close")}
+              onClick={closeDetail}
+            >
+              <Icon name="x" />
+            </button>
+            <div className="detail-scroll">
+              <div className="sheet-media">
+                <img src={detailItem.image} alt={menuName(detailItem)} />
+              </div>
+              <div className="sheet-body detail-body">
+                <h2 id="detail-name">{menuName(detailItem)}</h2>
+                <span className="sheet-price">{formatIDR(detailItem.price)}</span>
+                <p className="sheet-desc">{menuDesc(detailItem)}</p>
+                {detailItem.options.length ? (
+                  <div className="sheet-section">
+                    <OptionGroups
+                      groups={detailItem.options}
+                      selections={selections}
+                      onSelect={(groupId, choiceId) =>
+                        setSelections((current) => ({ ...current, [groupId]: choiceId }))
+                      }
+                      lang={lang}
+                      requiredLabel={t("order.required")}
+                      namePrefix="detail-group"
+                    />
+                    <div className="cust-note">
+                      <Icon name="check" />
+                      <span>{t("order.requiredHint")}</span>
+                    </div>
+                  </div>
+                ) : null}
+              </div>
             </div>
             <div className="sheet-footer">
               {!detailItem.available ? (
                 <button className="btn btn-primary" type="button" disabled>
                   {t("order.soldOut")}
+                </button>
+              ) : detailItem.options.length ? (
+                <button
+                  className="btn btn-primary"
+                  type="button"
+                  disabled={!areOptionsComplete(detailItem)}
+                  onClick={submitDetail}
+                >
+                  {t("order.addToCart")}
                 </button>
               ) : qtyFor(detailItem.id) > 0 ? (
                 <div className="sheet-qty" aria-live="polite">
@@ -403,7 +473,7 @@ export function OrderClient({ initialMenu }: { initialMenu: MenuPayload }) {
                     <Icon name="minus" />
                   </button>
                   <span>{qtyFor(detailItem.id)}</span>
-                  <button type="button" aria-label="Tambah jumlah" onClick={() => incrementDetail(detailItem)}>
+                  <button type="button" aria-label="Tambah jumlah" onClick={() => incrementMenu(detailItem)}>
                     <Icon name="plus" />
                   </button>
                 </div>
@@ -441,32 +511,16 @@ export function OrderClient({ initialMenu }: { initialMenu: MenuPayload }) {
               </button>
             </div>
             <div className="sheet-body">
-              <div className="option-groups">
-                {customItem.options.map((group) => (
-                  <div className="option-group" key={group.id}>
-                    <h3>
-                      {localized(group.label, lang)}
-                      <span className="option-required">{t("order.required")}</span>
-                    </h3>
-                    <div className="option-choice-list">
-                      {group.choices.map((choice) => (
-                        <label
-                          className={`option-choice ${selections[group.id] === choice.id ? "is-selected" : ""}`}
-                          key={choice.id}
-                        >
-                          <span>{localized(choice.label, lang)}</span>
-                          <input
-                            type="radio"
-                            name={`group-${group.id}`}
-                            checked={selections[group.id] === choice.id}
-                            onChange={() => setSelections((current) => ({ ...current, [group.id]: choice.id }))}
-                          />
-                        </label>
-                      ))}
-                    </div>
-                  </div>
-                ))}
-              </div>
+              <OptionGroups
+                groups={customItem.options}
+                selections={selections}
+                onSelect={(groupId, choiceId) =>
+                  setSelections((current) => ({ ...current, [groupId]: choiceId }))
+                }
+                lang={lang}
+                requiredLabel={t("order.required")}
+                namePrefix="group"
+              />
               <div className="cust-note">
                 <Icon name="check" />
                 <span>{t("order.requiredHint")}</span>
@@ -476,7 +530,7 @@ export function OrderClient({ initialMenu }: { initialMenu: MenuPayload }) {
               <button
                 className="btn btn-primary"
                 type="button"
-                disabled={!customItem.options.every((group) => selections[group.id])}
+                disabled={!areOptionsComplete(customItem)}
                 onClick={confirmCustomize}
               >
                 {t("order.confirm")}

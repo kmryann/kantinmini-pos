@@ -740,6 +740,7 @@
 }
 
 .sheet {
+  position: relative;
   display: flex;
   width: min(700px, 100%);
   max-height: 94vh;
@@ -763,6 +764,14 @@
   max-height: 88vh;
 }
 
+.detail-scroll {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
 .detail-sheet .sheet-media {
   height: auto;
   flex: 1 1 auto;
@@ -770,6 +779,17 @@
 }
 
 .detail-sheet .sheet-body {
+  flex: 0 0 auto;
+  overflow: visible;
+}
+
+.sheet.detail-sheet.has-options {
+  height: min(80vh, 700px);
+  max-height: 90vh;
+}
+
+.detail-sheet.has-options .sheet-media {
+  height: clamp(280px, 44vh, 360px);
   flex: 0 0 auto;
 }
 
@@ -810,6 +830,7 @@
 
 .sheet-close {
   position: absolute;
+  z-index: 3;
   top: 13px;
   right: 13px;
   display: grid;
@@ -2500,6 +2521,19 @@ body.modal-open {
 
   .detail-sheet .sheet-media {
     min-height: 180px;
+  }
+
+  .sheet.detail-sheet.has-options {
+    height: 82vh;
+    height: 82dvh;
+    max-height: 82vh;
+    max-height: 82dvh;
+  }
+
+  .detail-sheet.has-options .sheet-media {
+    height: clamp(260px, 42vh, 350px);
+    height: clamp(260px, 42dvh, 350px);
+    min-height: 240px;
   }
 
   .sheet-media {
