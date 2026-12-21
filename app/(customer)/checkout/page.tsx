@@ -422,6 +422,12 @@ export default function CheckoutPage() {
                     setFulfillmentTime(event.target.value);
                     if (event.target.value) setTimeError(false);
                   }}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter") {
+                      event.preventDefault();
+                      event.currentTarget.blur();
+                    }
+                  }}
                   required
                 />
                 {timeError ? <span className="field-error is-visible">{lang === "id" ? "Jam wajib diisi." : "Time is required."}</span> : null}
@@ -455,6 +461,12 @@ export default function CheckoutPage() {
                   onChange={(event) => {
                     setName(event.target.value);
                     if (event.target.value.trim()) setNameError(false);
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter") {
+                      event.preventDefault();
+                      event.currentTarget.blur();
+                    }
                   }}
                   aria-label={t("payment.name")}
                   placeholder={t("payment.namePlaceholder")}

@@ -69,13 +69,17 @@ export default function WhatsAppStatusPage() {
         <p className="wa-status-kicker">{lang === "id" ? "Pesanan WhatsApp" : "WhatsApp order"}</p>
         <h2>
           {lang === "id"
-            ? "Pesanan berhasil dibuat."
-            : "Your order has been created."}
+            ? "Satu langkah lagi: kirim lewat WhatsApp."
+            : "One last step: send via WhatsApp."}
         </h2>
         <p>
-          {lang === "id"
-            ? "Ringkasan pesanan sudah tersimpan. Lanjutkan ke WhatsApp untuk mengirimkannya ke kantin."
-            : "Your order summary is saved. Continue to WhatsApp to send it to the canteen."}
+          {order.payment === "QRIS"
+            ? (lang === "id"
+              ? "Ringkasan pesanan siap. Tekan tombol di bawah untuk mengirimkannya ke WhatsApp kantin, lalu lampirkan screenshot bukti bayar QRIS Anda."
+              : "Your order summary is ready. Tap below to send it to the canteen's WhatsApp and attach your QRIS payment screenshot.")
+            : (lang === "id"
+              ? "Ringkasan pesanan siap. Tekan tombol di bawah untuk mengirimkannya ke WhatsApp kantin agar segera diproses."
+              : "Your order summary is ready. Tap below to send it to the canteen's WhatsApp so it can be prepared.")}
         </p>
         <a className="btn wa-status-cta" href={order.waUrl}>
           <Icon name="whatsapp" />

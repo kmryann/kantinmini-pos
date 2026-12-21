@@ -2695,23 +2695,32 @@ body.modal-open {
 }
 
 @media print {
-  body * {
-    visibility: hidden;
+  html,
+  body,
+  .staff-shell,
+  .staff-main {
+    display: block !important;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #fff !important;
+    overflow: visible !important;
   }
 
-  .print-area,
-  .print-area * {
-    visibility: visible;
+  .staff-sidebar,
+  .staff-topbar,
+  .staff-main > *:not(.print-area) {
+    display: none !important;
   }
 
   .print-area {
-    position: absolute;
-    top: 0;
-    left: 0;
-    display: flex;
+    position: static !important;
+    display: flex !important;
     width: 100%;
     gap: 8mm;
     padding: 0;
+    margin: 0;
     background: #fff;
   }
 

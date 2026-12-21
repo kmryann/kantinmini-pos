@@ -216,8 +216,19 @@ export function OrderClient({ initialMenu }: { initialMenu: MenuPayload }) {
     const lines = cart.filter((line) => line.menuId === item.id);
     if (!lines.length) return;
     const line = lines[lines.length - 1];
+    const optionText =
+      item.options.length && line.optionLabels?.length
+        ? ` (${line.optionLabels.map((label) => localized(label, lang)).join(" · ")})`
+        : "";
     if (line.qty > 1) updateLine(line.lineId, { qty: line.qty - 1 });
     else removeLine(line.lineId);
+    if (item.options.length && optionText) {
+      toast(
+        lang === "id"
+          ? `${menuName(item)}${optionText} dikurangi.`
+          : `${menuName(item)}${optionText} decreased.`,
+      );
+    }
   };
 
   const addFromList = (item: MenuItem) => {
@@ -389,6 +400,11 @@ export function OrderClient({ initialMenu }: { initialMenu: MenuPayload }) {
                             <span className="menu-desc">{menuDesc(item)}</span>
                             <span className="menu-price">
                               <strong>{formatIDR(item.price)}</strong>
+                              {item.options.length ? (
+                                <span className="menu-variant-hint">
+                                  · {lang === "id" ? "Pilih varian" : "Custom options"}
+                                </span>
+                              ) : null}
                             </span>
                           </button>
                           <div className="menu-media">

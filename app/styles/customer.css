@@ -457,6 +457,14 @@
   letter-spacing: -0.01em;
 }
 
+.menu-variant-hint {
+  color: var(--ink-soft);
+  font-size: 0.72rem;
+  font-weight: 500;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
 .menu-fav {
   display: none;
 }
@@ -3984,23 +3992,48 @@ body.modal-open {
 }
 
 @media print {
-  body * {
-    visibility: hidden;
+  html,
+  body,
+  .customer-body,
+  .cust-main,
+  .cust-page {
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #fff !important;
+    overflow: visible !important;
   }
 
-  .print-area,
-  .print-area * {
-    visibility: visible;
+  .cust-header,
+  .cust-footer,
+  .cart-bar,
+  .checkout-bar,
+  .toast-stack,
+  .cust-modal,
+  .cart-drawer-overlay,
+  .wa-status-col,
+  .wa-status-main,
+  .wa-status-hero,
+  .wa-review-card,
+  .status-col-left,
+  .status-col-right,
+  .status-hero,
+  .status-details,
+  .status-actions,
+  .pay-note,
+  #status-payment,
+  .status-demo {
+    display: none !important;
   }
 
   .print-area {
-    position: absolute;
-    top: 0;
-    left: 0;
-    display: flex;
+    position: static !important;
+    display: flex !important;
     width: 100%;
     gap: 8mm;
     padding: 0;
+    margin: 0;
     background: #fff;
   }
 
