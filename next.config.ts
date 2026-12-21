@@ -7,6 +7,9 @@ const nextConfig: NextConfig = {
   turbopack: {
     root: process.cwd(),
   },
+  experimental: {
+    agentUpgrade: "security",
+  },
   async headers() {
     return [
       {
