@@ -14,6 +14,8 @@ type MenuRow = {
   image: string;
   available: boolean;
   popular: boolean;
+  is_new: boolean;
+  hidden: boolean;
   sort_order: number;
   options: MenuOptionGroup[] | string;
 };
@@ -41,19 +43,31 @@ const normalizeMenu = (row: MenuRow): MenuItem => ({
   image: row.image,
   available: row.available,
   popular: row.popular,
+  isNew: Boolean(row.is_new),
+  hidden: Boolean(row.hidden),
   sortOrder: row.sort_order,
   options: typeof row.options === "string" ? JSON.parse(row.options) : row.options || [],
 });
 
-export async function getMenuPayload() {
+export async function getMenuPayload(options?: { includeHidden?: boolean }) {
+  const includeHidden = options?.includeHidden !== false;
   const db = await getDb();
   const [categories, menu] = await Promise.all([
     db.query<CategoryRow>("select * from categories order by sort_order asc, id asc"),
-    db.query<MenuRow>("select * from menus order by sort_order asc, id asc"),
+    db.query<MenuRow>(
+      includeHidden
+        ? "select * from menus order by sort_order asc, id asc"
+        : "select * from menus where hidden = false order by sort_order asc, id asc",
+    ),
   ]);
+  const normalizedMenu = menu.rows.map(normalizeMenu);
+  const allCategories = categories.rows.map(normalizeCategory);
+  const visibleCategoryIds = new Set(normalizedMenu.map((item) => item.category));
   return {
-    categories: categories.rows.map(normalizeCategory),
-    menu: menu.rows.map(normalizeMenu),
+    categories: includeHidden
+      ? allCategories
+      : allCategories.filter((category) => visibleCategoryIds.has(category.id)),
+    menu: normalizedMenu,
   };
 }
 
@@ -87,8 +101,8 @@ export async function createMenu(input: any) {
   await db.query(
     `insert into menus (
       id, category_id, name_id, name_en, desc_id, desc_en, price, image,
-      available, popular, sort_order, options
-    ) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`,
+      available, popular, is_new, hidden, sort_order, options
+    ) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)`,
     [
       id,
       input.category,
@@ -100,6 +114,8 @@ export async function createMenu(input: any) {
       input.image || "/assets/menu/placeholder.webp",
       input.available !== false,
       Boolean(input.popular),
+      Boolean(input.isNew),
+      Boolean(input.hidden),
       Number(input.sortOrder ?? (Number(sortResult.rows[0]?.max) + 1 || 0)),
       JSON.stringify(cleanOptions(input.options)),
     ],
@@ -115,8 +131,8 @@ export async function updateMenu(id: string, input: any) {
   await db.query(
     `update menus set
       category_id=$1, name_id=$2, name_en=$3, desc_id=$4, desc_en=$5, price=$6,
-      image=$7, available=$8, popular=$9, sort_order=$10, options=$11, updated_at=now()
-     where id=$12`,
+      image=$7, available=$8, popular=$9, is_new=$10, hidden=$11, sort_order=$12, options=$13, updated_at=now()
+     where id=$14`,
     [
       input.category ?? row.category_id,
       input.name?.id ?? row.name_id,
@@ -127,6 +143,8 @@ export async function updateMenu(id: string, input: any) {
       input.image ?? row.image,
       input.available !== undefined ? Boolean(input.available) : row.available,
       input.popular !== undefined ? Boolean(input.popular) : row.popular,
+      input.isNew !== undefined ? Boolean(input.isNew) : Boolean(row.is_new),
+      input.hidden !== undefined ? Boolean(input.hidden) : Boolean(row.hidden),
       input.sortOrder !== undefined ? Number(input.sortOrder) : row.sort_order,
       input.options !== undefined ? JSON.stringify(cleanOptions(input.options)) : JSON.stringify(typeof row.options === "string" ? JSON.parse(row.options) : row.options),
       id,

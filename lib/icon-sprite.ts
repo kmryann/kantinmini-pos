@@ -68,4 +68,5 @@ export const iconSprite = `
     <symbol id="i-instagram" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5h.01"/></symbol>
     <symbol id="i-tiktok" viewBox="0 0 24 24"><path d="M14 3v10a3 3 0 1 1-3-3"/><path d="M14 3c1 2.1 2.6 3.3 4.7 3.6"/></symbol>
     <symbol id="i-star" viewBox="0 0 24 24"><polygon points="12 2.6 14.9 8.5 21.4 9.4 16.7 14 17.8 20.5 12 17.4 6.2 20.5 7.3 14 2.6 9.4 9.1 8.5 12 2.6"/></symbol>
+    <symbol id="i-sparkles" viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9Z"/><path d="M19 3v4"/><path d="M17 5h4"/><path d="M5 17v2"/><path d="M4 18h2"/></symbol>
   </svg>`;

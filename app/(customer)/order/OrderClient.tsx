@@ -390,10 +390,20 @@ export function OrderClient({ initialMenu }: { initialMenu: MenuPayload }) {
                           key={item.id}
                         >
                           <button className="menu-info" type="button" onClick={() => openDetail(item)}>
-                            {item.popular ? (
-                              <span className="menu-tag">
-                                <Icon name="flame" />
-                                {t("order.favorite")}
+                            {item.popular || item.isNew ? (
+                              <span className="menu-tags">
+                                {item.isNew ? (
+                                  <span className="menu-tag is-new">
+                                    <Icon name="sparkles" />
+                                    {t("order.newMenu")}
+                                  </span>
+                                ) : null}
+                                {item.popular ? (
+                                  <span className="menu-tag">
+                                    <Icon name="flame" />
+                                    {t("order.favorite")}
+                                  </span>
+                                ) : null}
                               </span>
                             ) : null}
                             <span className="menu-title">{name}</span>

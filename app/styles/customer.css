@@ -469,15 +469,26 @@
   display: none;
 }
 
+.menu-tags {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 3px;
+}
+
 .menu-tag {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  margin-bottom: 3px;
   color: #b13c2c;
   font-size: 0.64rem;
   font-weight: 550;
   line-height: 1.2;
+}
+
+.menu-tag.is-new {
+  color: var(--green-deep);
 }
 
 .menu-tag .icon {

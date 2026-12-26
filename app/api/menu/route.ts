@@ -5,7 +5,7 @@ export const dynamic = "force-dynamic";
 
 export async function GET() {
   try {
-    return ok(await getMenuPayload());
+    return ok(await getMenuPayload({ includeHidden: false }));
   } catch (error) {
     return fail(error);
   }

@@ -39,6 +39,7 @@ export default function MenusPage() {
   const [photo, setPhoto] = useState<string | null>(null);
   const [photoPreview, setPhotoPreview] = useState("/assets/menu/placeholder.webp");
   const [popular, setPopular] = useState(false);
+  const [isNew, setIsNew] = useState(false);
   const [optionRows, setOptionRows] = useState<OptionRow[]>([]);
   const [categoryOpen, setCategoryOpen] = useState(false);
   const [editingCategoryId, setEditingCategoryId] = useState<string | null>(null);
@@ -90,6 +91,7 @@ export default function MenusPage() {
     setPhoto(null);
     setPhotoPreview(menu ? menu.image : "/assets/menu/placeholder.webp");
     setPopular(menu ? Boolean(menu.popular) : false);
+    setIsNew(menu ? Boolean(menu.isNew) : false);
     setOptionRows(
       menu
         ? menu.options.map((group: any) => ({
@@ -138,6 +140,7 @@ export default function MenusPage() {
       image: photo || (existing ? existing.image : "/assets/menu/placeholder.webp"),
       available: existing ? existing.available : true,
       popular,
+      isNew,
       options: optionGroups,
     };
     setBusy(true);
@@ -289,6 +292,11 @@ export default function MenusPage() {
                     <p>{category ? categoryName(category) : ""} · {menu.options.length ? `${t("label.options")}: ${menu.options.length}` : t("menus.noOptions")}</p>
                     <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 5 }}>
                       <span className={`badge ${menu.available ? "badge-paid" : "badge-expired"}`}>{menu.available ? t("label.available") : t("label.soldOut")}</span>
+                      {menu.isNew ? (
+                        <span className="badge badge-paid" style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+                          <Icon name="sparkles" /> {t("order.newMenu")}
+                        </span>
+                      ) : null}
                       {menu.popular ? (
                         <span className="badge badge-pending" style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
                           <Icon name="flame" /> {t("order.favorite")}
@@ -362,7 +370,7 @@ export default function MenusPage() {
                       {categories.map((category) => <option value={category.id} key={category.id}>{categoryName(category)}</option>)}
                     </select>
                   </div>
-                  <div className="field field-full" style={{ padding: "4px 0" }}>
+                  <div className="field field-full" style={{ padding: "4px 0", display: "flex", flexWrap: "wrap", gap: 18 }}>
                     <label style={{ display: "inline-flex", alignItems: "center", gap: 10, cursor: "pointer", fontWeight: 600 }}>
                       <input
                         type="checkbox"
@@ -373,6 +381,18 @@ export default function MenusPage() {
                       <span>
                         <Icon name="flame" style={{ verticalAlign: "middle", marginRight: 4, color: "var(--mango)" }} />
                         {lang === "id" ? "Tandai sebagai Best Seller (Menu Populer)" : "Mark as Best Seller (Popular Menu)"}
+                      </span>
+                    </label>
+                    <label style={{ display: "inline-flex", alignItems: "center", gap: 10, cursor: "pointer", fontWeight: 600 }}>
+                      <input
+                        type="checkbox"
+                        checked={isNew}
+                        onChange={(event) => setIsNew(event.target.checked)}
+                        style={{ width: 18, height: 18, accentColor: "var(--green-deep)" }}
+                      />
+                      <span>
+                        <Icon name="sparkles" style={{ verticalAlign: "middle", marginRight: 4, color: "var(--green-deep)" }} />
+                        {lang === "id" ? "Tandai sebagai Menu Baru" : "Mark as New Menu"}
                       </span>
                     </label>
                   </div>

@@ -35,6 +35,8 @@ export type MenuItem = {
   image: string;
   available: boolean;
   popular: boolean;
+  isNew: boolean;
+  hidden?: boolean;
   sortOrder: number;
   options: MenuOptionGroup[];
 };

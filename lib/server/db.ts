@@ -6,8 +6,12 @@ import { KANTIN_DATA } from "@/lib/data";
 import type { AppSettings, Localized, OrderItem, OrderSource, OrderStatus, PaymentMethod, PaymentStatus } from "@/lib/api-types";
 import { createPaymentCode, createToken, hashPassword } from "@/lib/server/crypto";
 
+const SCHEMA_VERSION = 6;
+
 type DbGlobal = typeof globalThis & {
   __kantinDbPromise?: Promise<PGlite>;
+  __kantinDbSchemaVersion?: number;
+  __kantinDbMigratePromise?: Promise<PGlite>;
 };
 
 const globalForDb = globalThis as DbGlobal;
@@ -32,6 +36,8 @@ const schema = `
     image text not null default '/assets/menu/placeholder.webp',
     available boolean not null default true,
     popular boolean not null default false,
+    is_new boolean not null default false,
+    hidden boolean not null default false,
     sort_order integer not null default 0,
     options jsonb not null default '[]'::jsonb,
     created_at timestamptz not null default now(),
@@ -66,6 +72,8 @@ const schema = `
 
   alter table orders add column if not exists note text;
   alter table orders add column if not exists fulfillment_time text;
+  alter table menus add column if not exists is_new boolean not null default false;
+  alter table menus add column if not exists hidden boolean not null default false;
   create index if not exists orders_created_idx on orders (created_at desc);
   create index if not exists orders_payment_status_idx on orders (payment_status);
   create index if not exists orders_public_token_idx on orders (public_token);
@@ -205,30 +213,45 @@ const insertOrder = async (db: any, order: {
 async function seed(db: PGlite) {
   const existing = await db.query<{ count: string }>("select count(*)::text as count from categories");
   if (Number(existing.rows[0]?.count || 0) > 0) {
-    // Sinkronkan status master dari lib/data.ts ke menu yang sudah ada
+    // Sinkronkan status master & tambah menu baru dari lib/data.ts
     const menu = KANTIN_DATA.menu || [];
-    for (const item of menu) {
+    for (let index = 0; index < menu.length; index += 1) {
+      const item = menu[index];
       await db.query(
-        `update menus
-            set popular = $1,
-                available = $2,
-                options = $3,
-                price = $4,
-                name_id = $6,
-                name_en = $7,
-                desc_id = $8,
-                desc_en = $9
-          where id = $5`,
+        `insert into menus (
+          id, category_id, name_id, name_en, desc_id, desc_en, price, image,
+          available, popular, is_new, hidden, sort_order, options
+        ) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)
+        on conflict (id) do update set
+          category_id = excluded.category_id,
+          name_id = excluded.name_id,
+          name_en = excluded.name_en,
+          desc_id = excluded.desc_id,
+          desc_en = excluded.desc_en,
+          price = excluded.price,
+          image = excluded.image,
+          available = excluded.available,
+          popular = excluded.popular,
+          is_new = excluded.is_new,
+          hidden = excluded.hidden,
+          sort_order = excluded.sort_order,
+          options = excluded.options,
+          updated_at = now()`,
         [
-          Boolean(item.popular),
-          item.available !== false,
-          JSON.stringify(item.options || []),
-          item.price,
           item.id,
+          item.category,
           item.name.id,
           item.name.en,
           item.desc?.id || "",
           item.desc?.en || "",
+          item.price,
+          item.image,
+          item.available !== false,
+          Boolean(item.popular),
+          Boolean(item.isNew),
+          Boolean(item.hidden),
+          index,
+          JSON.stringify(item.options || []),
         ],
       );
     }
@@ -251,8 +274,8 @@ async function seed(db: PGlite) {
       await tx.query(
         `insert into menus (
           id, category_id, name_id, name_en, desc_id, desc_en, price, image,
-          available, popular, sort_order, options
-        ) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`,
+          available, popular, is_new, hidden, sort_order, options
+        ) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)`,
         [
           item.id,
           item.category,
@@ -264,6 +287,8 @@ async function seed(db: PGlite) {
           item.image,
           item.available !== false,
           Boolean(item.popular),
+          Boolean(item.isNew),
+          Boolean(item.hidden),
           index,
           JSON.stringify(item.options || []),
         ],
@@ -394,6 +419,7 @@ async function initialize() {
 
   await db.exec(schema);
   await seed(db);
+  globalForDb.__kantinDbSchemaVersion = SCHEMA_VERSION;
   return db;
 }
 
@@ -401,9 +427,28 @@ export function getDb() {
   if (!globalForDb.__kantinDbPromise) {
     globalForDb.__kantinDbPromise = initialize().catch((error) => {
       globalForDb.__kantinDbPromise = undefined;
+      globalForDb.__kantinDbSchemaVersion = undefined;
       throw error;
     });
+    return globalForDb.__kantinDbPromise;
   }
+
+  if (globalForDb.__kantinDbSchemaVersion !== SCHEMA_VERSION) {
+    if (!globalForDb.__kantinDbMigratePromise) {
+      globalForDb.__kantinDbMigratePromise = globalForDb.__kantinDbPromise
+        .then(async (db) => {
+          await db.exec(schema);
+          await seed(db);
+          globalForDb.__kantinDbSchemaVersion = SCHEMA_VERSION;
+          return db;
+        })
+        .finally(() => {
+          globalForDb.__kantinDbMigratePromise = undefined;
+        });
+    }
+    return globalForDb.__kantinDbMigratePromise;
+  }
+
   return globalForDb.__kantinDbPromise;
 }
 
