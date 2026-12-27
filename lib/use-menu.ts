@@ -37,8 +37,10 @@ export function useMenuData(initialData?: MenuPayload) {
   }, []);
 
   useEffect(() => {
-    void reload();
-  }, [reload]);
+    if (!initialData) {
+      void reload();
+    }
+  }, [initialData, reload]);
 
   return {
     ...state,

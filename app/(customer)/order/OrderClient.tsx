@@ -82,6 +82,8 @@ export function OrderClient({ initialMenu }: { initialMenu: MenuPayload }) {
   const [customClosing, setCustomClosing] = useState(false);
   const tabsRef = useRef<HTMLDivElement | null>(null);
   const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const carouselRef = useRef<HTMLDivElement | null>(null);
+  const [canScrollCarousel, setCanScrollCarousel] = useState(true);
   const [indicatorStyle, setIndicatorStyle] = useState({ left: 0, width: 0, ready: false });
 
   const modalOpen = Boolean(detailItem || customItem);
@@ -300,6 +302,18 @@ export function OrderClient({ initialMenu }: { initialMenu: MenuPayload }) {
     syncTabIndicator();
   }, [syncTabIndicator, lang, categories]);
 
+  const syncCarouselScroll = useCallback(() => {
+    const el = carouselRef.current;
+    if (!el) return;
+    setCanScrollCarousel(el.scrollLeft + el.clientWidth < el.scrollWidth - 8);
+  }, []);
+
+  useEffect(() => {
+    syncCarouselScroll();
+    window.addEventListener("resize", syncCarouselScroll);
+    return () => window.removeEventListener("resize", syncCarouselScroll);
+  }, [syncCarouselScroll, newMenuItems.length, activeCategory, search]);
+
   useEffect(() => {
     window.addEventListener("resize", syncTabIndicator);
     return () => window.removeEventListener("resize", syncTabIndicator);
@@ -362,10 +376,24 @@ export function OrderClient({ initialMenu }: { initialMenu: MenuPayload }) {
             <section className="new-carousel-section" aria-labelledby="new-carousel-title">
               <div className="new-carousel-head">
                 <h2 id="new-carousel-title" className="menu-category-title">
-                  {lang === "id" ? "Menu Baru" : "New Menu"}
+                  {lang === "id" ? "Menu Baru" : "New Menu"}{" "}
+                  <span className="new-carousel-count">
+                    ({newMenuItems.length} {lang === "id" ? "pilihan" : "picks"})
+                  </span>
                 </h2>
+                <span
+                  className={`new-carousel-hint new-carousel-swipe ${canScrollCarousel ? "" : "is-hidden"}`}
+                  aria-hidden={!canScrollCarousel}
+                >
+                  <span>{lang === "id" ? "Geser" : "Swipe"}</span>
+                  <Icon name="chevron-right" />
+                </span>
               </div>
-              <div className="new-carousel-track">
+              <div
+                className="new-carousel-track"
+                ref={carouselRef}
+                onScroll={syncCarouselScroll}
+              >
                 {newMenuItems.map((item) => {
                   const name = menuName(item);
                   const qty = qtyFor(item.id);

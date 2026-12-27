@@ -511,6 +511,60 @@
   margin: 0;
 }
 
+.new-carousel-count {
+  color: var(--ink-soft);
+  font-size: 0.72rem;
+  font-weight: 500;
+  vertical-align: middle;
+}
+
+.new-carousel-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--ink-soft);
+  font-size: 0.72rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.new-carousel-swipe {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  transition: opacity 220ms ease;
+}
+
+.new-carousel-swipe.is-hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.new-carousel-swipe .icon {
+  width: 13px;
+  height: 13px;
+  animation: carousel-nudge 1.6s ease-in-out infinite;
+}
+
+.new-carousel-swipe.is-hidden .icon {
+  animation: none;
+}
+
+@keyframes carousel-nudge {
+  0%, 100% {
+    transform: translateX(0);
+  }
+  50% {
+    transform: translateX(3px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .new-carousel-swipe .icon {
+    animation: none;
+  }
+}
+
 .new-carousel-link {
   display: inline-flex;
   align-items: center;
@@ -546,7 +600,7 @@
 
 .new-card {
   position: relative;
-  flex: 0 0 156px;
+  flex: 0 0 142px;
   display: flex;
   flex-direction: column;
   scroll-snap-align: start;
