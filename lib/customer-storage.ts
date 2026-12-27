@@ -132,6 +132,7 @@ export type WhatsAppOrderSnapshot = {
   payment: "QRIS" | "Cash";
   paymentClaimed: boolean;
   note: string;
+  takeawayFee?: number;
   total: number;
   items: WhatsAppOrderLine[];
   createdAt: string;

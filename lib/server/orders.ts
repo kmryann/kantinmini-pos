@@ -3,6 +3,7 @@ import { getDb, expirePendingOrders } from "@/lib/server/db";
 import { createPaymentCode, createToken } from "@/lib/server/crypto";
 import { ApiError } from "@/lib/server/http";
 import { dateKey } from "@/lib/format";
+import { TAKEAWAY_FEE } from "@/lib/order-utils";
 import { createQrisCharge } from "@/lib/server/midtrans";
 
 type OrderRow = {
@@ -124,7 +125,8 @@ export async function createOrder(input: CreateOrderInput, source: OrderSource) 
     };
   });
 
-  const total = items.reduce((sum, item) => sum + item.price * item.qty, 0);
+  const takeawayFee = input.type === "takeaway" ? TAKEAWAY_FEE : 0;
+  const total = items.reduce((sum, item) => sum + item.price * item.qty, 0) + takeawayFee;
   const code = await codeFromSequence(source === "POS" ? "P" : "A");
   const now = new Date();
   const expiresAt = new Date(now.getTime() + 30 * 60000);

@@ -1,5 +1,7 @@
 import type { Localized, MenuItem, OrderItem } from "@/lib/api-types";
 
+export const TAKEAWAY_FEE = 1000;
+
 export const localized = (value: Localized | undefined, lang: "id" | "en" = "id") =>
   value ? value[lang] || value.id || "" : "";
 

@@ -133,6 +133,7 @@ export default function WhatsAppStatusPage() {
           <div className="status-detail-line"><span>{t("common.payment")}</span><strong>{paymentLabel}</strong></div>
           {order.note ? <div className="status-detail-line"><span>{t("common.notes")}</span><strong>{order.note}</strong></div> : null}
           <div className="status-detail-line"><span>{lang === "id" ? "Dibuat" : "Created"}</span><strong>{formatDate(order.createdAt, lang, { day: "numeric", month: "short" })} · {formatTime(order.createdAt, lang)}</strong></div>
+          {order.takeawayFee ? <div className="status-detail-line"><span>{lang === "id" ? "Biaya takeaway" : "Takeaway fee"}</span><strong>{formatIDR(order.takeawayFee)}</strong></div> : null}
           <div className="status-detail-line status-detail-total"><span>{t("status.total")}</span><strong>{formatIDR(order.total)}</strong></div>
         </div>
       </div>
@@ -168,6 +169,7 @@ export default function WhatsAppStatusPage() {
             </div>
           ))}
           <hr />
+          {order.takeawayFee ? <div className="receipt-line"><span>{lang === "id" ? "Biaya takeaway" : "Takeaway fee"}</span><span>{formatIDR(order.takeawayFee)}</span></div> : null}
           <div className="receipt-total-line"><span>{t("label.total")}</span><span>{formatIDR(order.total)}</span></div>
           <div className="receipt-line"><span>{order.payment}</span><span>{paymentLabel}</span></div>
           {order.note ? <div className="receipt-line"><span>{t("common.notes")}</span><span>{order.note}</span></div> : null}

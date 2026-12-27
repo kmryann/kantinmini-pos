@@ -107,16 +107,28 @@ export function OrderClient({ initialMenu }: { initialMenu: MenuPayload }) {
   const menuName = (item: MenuItem) => localized(item.name, lang);
   const menuDesc = (item: MenuItem) => localized(item.desc, lang);
 
+  const newMenuItems = useMemo(() => menu.filter((item) => item.isNew), [menu]);
+
   const filtered = useMemo(() => {
     const query = search.trim().toLowerCase();
     return menu.filter((item) => {
-      if (activeCategory !== "all" && item.category !== activeCategory) return false;
+      if (activeCategory === "new") {
+        if (!item.isNew) return false;
+      } else if (activeCategory !== "all" && item.category !== activeCategory) {
+        return false;
+      }
       if (!query) return true;
       return `${menuName(item)} ${menuDesc(item)}`.toLowerCase().includes(query);
     });
   }, [activeCategory, search, lang, menu]);
 
   const groupedCategories = useMemo(() => {
+    if (activeCategory === "new") {
+      return filtered.length > 0
+        ? [{ category: { id: "new", name: { id: "Menu Baru", en: "New Menu" } }, items: filtered }]
+        : [];
+    }
+
     const targetCategories =
       activeCategory === "all"
         ? menuCategories
@@ -147,7 +159,7 @@ export function OrderClient({ initialMenu }: { initialMenu: MenuPayload }) {
     }
 
     return groups;
-  }, [activeCategory, menuCategories, filtered]);
+  }, [activeCategory, menuCategories, filtered, search, newMenuItems]);
 
   const qtyFor = (menuId: string) =>
     cart.filter((line) => line.menuId === menuId).reduce((sum, line) => sum + line.qty, 0);
@@ -346,6 +358,83 @@ export function OrderClient({ initialMenu }: { initialMenu: MenuPayload }) {
         </div>
 
         <div className="menu-list">
+          {!menuLoading && !menuError && activeCategory === "all" && !search.trim() && newMenuItems.length > 0 ? (
+            <section className="new-carousel-section" aria-labelledby="new-carousel-title">
+              <div className="new-carousel-head">
+                <h2 id="new-carousel-title" className="menu-category-title">
+                  {lang === "id" ? "Menu Baru" : "New Menu"}
+                </h2>
+              </div>
+              <div className="new-carousel-track">
+                {newMenuItems.map((item) => {
+                  const name = menuName(item);
+                  const qty = qtyFor(item.id);
+                  return (
+                    <article
+                      className={`new-card ${item.available ? "" : "is-soldout"}`}
+                      key={`spotlight-${item.id}`}
+                    >
+                      <span className="new-card-ribbon">
+                        <Icon name="sparkles" />
+                        {t("order.newMenu")}
+                      </span>
+                      <button
+                        className="new-card-media"
+                        type="button"
+                        onClick={() => openDetail(item)}
+                        aria-label={name}
+                      >
+                        <img src={item.image} alt={name} width={800} height={800} decoding="async" />
+                      </button>
+                      <div className="new-card-body">
+                        <button
+                          className="new-card-title"
+                          type="button"
+                          onClick={() => openDetail(item)}
+                        >
+                          {name}
+                        </button>
+                        <div className="new-card-foot">
+                          <strong>{formatIDR(item.price)}</strong>
+                          {qty > 0 ? (
+                            <div className="new-card-qty">
+                              <button
+                                type="button"
+                                aria-label={`Kurangi ${name}`}
+                                onClick={() => decrementMenu(item)}
+                              >
+                                <Icon name="minus" />
+                              </button>
+                              <span>{qty}</span>
+                              <button
+                                type="button"
+                                aria-label={`Tambah ${name}`}
+                                disabled={!item.available}
+                                onClick={() => incrementMenu(item)}
+                              >
+                                <Icon name="plus" />
+                              </button>
+                            </div>
+                          ) : (
+                            <button
+                              className="new-card-add"
+                              type="button"
+                              aria-label={`Tambah ${name}`}
+                              disabled={!item.available}
+                              onClick={() => addFromList(item)}
+                            >
+                              <Icon name="plus" />
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            </section>
+          ) : null}
+
           {menuLoading ? (
             <div className="empty-state">
               <span className="empty-icon"><Icon name="refresh" /></span>

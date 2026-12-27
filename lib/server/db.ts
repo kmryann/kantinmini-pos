@@ -6,7 +6,7 @@ import { KANTIN_DATA } from "@/lib/data";
 import type { AppSettings, Localized, OrderItem, OrderSource, OrderStatus, PaymentMethod, PaymentStatus } from "@/lib/api-types";
 import { createPaymentCode, createToken, hashPassword } from "@/lib/server/crypto";
 
-const SCHEMA_VERSION = 6;
+const SCHEMA_VERSION = 9;
 
 type DbGlobal = typeof globalThis & {
   __kantinDbPromise?: Promise<PGlite>;

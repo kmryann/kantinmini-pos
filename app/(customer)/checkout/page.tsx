@@ -9,7 +9,7 @@ import { useToast } from "@/components/ToastProvider";
 import { api } from "@/lib/api-client";
 import type { PublicSettings } from "@/lib/api-types";
 import { formatIDR } from "@/lib/format";
-import { localized, orderItemSummary, optionLabelsFor } from "@/lib/order-utils";
+import { localized, orderItemSummary, optionLabelsFor, TAKEAWAY_FEE } from "@/lib/order-utils";
 import { useMenuData } from "@/lib/use-menu";
 import { useModalBack } from "@/lib/use-modal-back";
 import { useLanguage } from "@/lib/i18n";
@@ -130,10 +130,12 @@ export default function CheckoutPage() {
     [cart, menuById, lang],
   );
 
-  const checkoutTotal = useMemo(
+  const subtotal = useMemo(
     () => itemLines.reduce((sum, line) => sum + line.price * line.qty, 0),
     [itemLines],
   );
+  const takeawayFee = orderType === "takeaway" ? TAKEAWAY_FEE : 0;
+  const checkoutTotal = subtotal + takeawayFee;
 
   const validate = () => {
     let valid = true;
@@ -190,6 +192,7 @@ export default function CheckoutPage() {
       "Pesanan:",
       ...lines,
       "",
+      ...(takeawayFee > 0 ? [`Biaya takeaway: ${formatIDR(takeawayFee)}`] : []),
       `Total: ${formatIDR(checkoutTotal)}`,
       `Catatan: ${orderNote.trim() || "-"}`,
       ...(method === "QRIS"
@@ -205,6 +208,7 @@ export default function CheckoutPage() {
       payment: method,
       paymentClaimed: method === "QRIS",
       note: orderNote.trim(),
+      takeawayFee,
       total: checkoutTotal,
       items: itemLines.map((line) => ({
         menuId: line.menuId,
@@ -398,6 +402,9 @@ export default function CheckoutPage() {
                     >
                       <Icon name={value === "takeaway" ? "bag" : "utensils"} />
                       <span>{value === "takeaway" ? t("common.takeaway") : t("common.dineIn")}</span>
+                      {value === "takeaway" ? (
+                        <small className="checkout-service-fee">+{formatIDR(TAKEAWAY_FEE)}</small>
+                      ) : null}
                     </button>
                   ))}
                 </div>
@@ -502,6 +509,29 @@ export default function CheckoutPage() {
                     <span className="pay-method-radio" aria-hidden="true" />
                   </button>
                 ))}
+              </div>
+            </section>
+
+            <section className="payment-card checkout-payment-summary">
+              <h2>
+                <Icon name="receipt" />
+                <span>{lang === "id" ? "Ringkasan pembayaran" : "Payment summary"}</span>
+              </h2>
+              <div className="checkout-summary-rows">
+                <div className="checkout-summary-row">
+                  <span>{lang === "id" ? "Subtotal" : "Subtotal"}</span>
+                  <span>{formatIDR(subtotal)}</span>
+                </div>
+                {takeawayFee > 0 ? (
+                  <div className="checkout-summary-row">
+                    <span>{lang === "id" ? "Biaya takeaway" : "Takeaway fee"}</span>
+                    <span>{formatIDR(takeawayFee)}</span>
+                  </div>
+                ) : null}
+                <div className="checkout-summary-row is-total">
+                  <strong>{lang === "id" ? "Total pembayaran" : "Total payment"}</strong>
+                  <strong>{formatIDR(checkoutTotal)}</strong>
+                </div>
               </div>
             </section>
             </div>
