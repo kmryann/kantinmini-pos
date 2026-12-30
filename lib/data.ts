@@ -1006,11 +1006,9 @@ const now = new Date("2026-11-02T12:00:00+07:00");
   };
 
   const accounts = [
-    { id: "u1", name: "Rina Kartika", email: "rina@kantinmini.id", role: "cashier", active: true, lastLogin: "Hari ini, 06.50" },
-    { id: "u2", name: "Budi Santoso", email: "budi@kantinmini.id", role: "manager", active: true, lastLogin: "Hari ini, 07.10" },
-    { id: "u3", name: "Sari Wulandari", email: "sari@kantinmini.id", role: "admin", active: true, lastLogin: "Hari ini, 08.02" },
-    { id: "u4", name: "Agus Pratama", email: "agus@kantinmini.id", role: "cashier", active: false, lastLogin: "28 Okt, 14.20" },
-    { id: "u5", name: "Nadia Putri", email: "nadia@kantinmini.id", role: "manager", active: true, lastLogin: "Kemarin, 16.40" },
+    { id: "u1", name: "Nyayu Indah", username: "nyayuindah", role: "cashier", active: true, lastLogin: null },
+    { id: "u2", name: "Hera Harmatika", username: "heraharmatika", role: "manager", active: true, lastLogin: null },
+    { id: "u3", name: "Ryan", username: "kmryan", role: "admin", active: true, lastLogin: null },
   ];
 
   const formatIDR = (value) =>

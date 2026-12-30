@@ -2,9 +2,8 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type MouseEvent, type ReactNode } from "react";
 import { Icon } from "@/components/Icon";
-import { LanguageSwitch } from "@/components/LanguageSwitch";
 import { api } from "@/lib/api-client";
 import type { SessionUser } from "@/lib/api-types";
 import { useLanguage } from "@/lib/i18n";
@@ -24,6 +23,7 @@ export function StaffShell({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<SessionUser | null>(null);
   const [loading, setLoading] = useState(true);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [tabletExpanded, setTabletExpanded] = useState(false);
   const [dateLabel, setDateLabel] = useState("");
   const [orderMode, setOrderMode] = useState<"cashier" | "whatsapp" | null>(null);
 
@@ -123,12 +123,25 @@ export function StaffShell({ children }: { children: ReactNode }) {
     .join("")
     .toUpperCase();
 
+  const handleBrandClick = (event: MouseEvent<HTMLAnchorElement>) => {
+    if (window.matchMedia("(min-width: 641px) and (max-width: 1079px)").matches) {
+      event.preventDefault();
+      setTabletExpanded((value) => !value);
+    }
+  };
+
   return (
-    <div className="app-shell min-h-screen">
+    <div className={`app-shell min-h-screen ${tabletExpanded ? "is-tablet-expanded" : ""}`}>
       <aside className="sidebar" id="sidebar">
         <div className="sidebar-inner">
           <div className="sidebar-brand">
-            <Link className="brand brand-side" href="/" aria-label="Kantin Mini">
+            <Link
+              className="brand brand-side"
+              href="/"
+              aria-label="Kantin Mini"
+              title="Kantin Mini"
+              onClick={handleBrandClick}
+            >
               <span className="brand-mark">
                 <Icon name="logo-mark" className="logo" />
               </span>
@@ -149,6 +162,8 @@ export function StaffShell({ children }: { children: ReactNode }) {
                         className={`side-link ${active ? "is-active" : ""}`}
                         href={item.href}
                         key={item.href}
+                        title={t(item.label)}
+                        aria-label={t(item.label)}
                         aria-current={active ? "page" : undefined}
                         onClick={() => setSidebarOpen(false)}
                       >
@@ -162,11 +177,24 @@ export function StaffShell({ children }: { children: ReactNode }) {
             ))}
           </nav>
           <div className="sidebar-footer">
-            <Link className="side-link side-link-muted" href="/">
-              <Icon name="external" />
-              <span>{t("nav.openSite")}</span>
-            </Link>
-            <button className="side-link side-link-muted" type="button" onClick={logout}>
+            {user.role === "admin" ? (
+              <Link
+                className="side-link side-link-muted"
+                href="/"
+                title={t("nav.openSite")}
+                aria-label={t("nav.openSite")}
+              >
+                <Icon name="external" />
+                <span>{t("nav.openSite")}</span>
+              </Link>
+            ) : null}
+            <button
+              className="side-link side-link-muted"
+              type="button"
+              title={t("nav.logout")}
+              aria-label={t("nav.logout")}
+              onClick={logout}
+            >
               <Icon name="log-out" />
               <span>{t("nav.logout")}</span>
             </button>
@@ -205,7 +233,6 @@ export function StaffShell({ children }: { children: ReactNode }) {
                 <span>{dateLabel}</span>
               </span>
             ) : null}
-            <LanguageSwitch />
             <div className="user-chip">
               <span className="avatar">{initials}</span>
               <span className="user-chip-copy">

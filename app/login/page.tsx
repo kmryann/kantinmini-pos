@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { Icon } from "@/components/Icon";
-import { LanguageSwitch } from "@/components/LanguageSwitch";
 import { useLanguage } from "@/lib/i18n";
 import { api } from "@/lib/api-client";
 import type { Role } from "@/lib/api-types";
@@ -13,7 +12,7 @@ import { homeForRole } from "@/lib/staff";
 export default function LoginPage() {
   const router = useRouter();
   const { t, lang } = useLanguage();
-  const [email, setEmail] = useState("");
+  const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
@@ -38,14 +37,14 @@ export default function LoginPage() {
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    if (!email.trim() || !password.trim()) {
+    if (!username.trim() || !password.trim()) {
       setError(t("login.invalid"));
       return;
     }
     setBusy("form");
     setError("");
     try {
-      const user = await api.login(email, password);
+      const user = await api.login(username.trim(), password);
       router.push(homeForRole(user.role));
     } catch (reason: any) {
       setError(reason?.message || t("login.invalid"));
@@ -74,7 +73,6 @@ export default function LoginPage() {
             <Icon name="arrow-left" />
             <span>{t("login.back")}</span>
           </Link>
-          <LanguageSwitch />
         </div>
 
         <div className="login-card">
@@ -83,16 +81,18 @@ export default function LoginPage() {
 
           <form className="login-form" onSubmit={submit} noValidate>
             <div className="field">
-              <label htmlFor="login-email">{t("login.email")}</label>
+              <label htmlFor="login-username">{t("login.email")}</label>
               <div className="input-with-icon">
                 <Icon name="user" />
                 <input
                   className="input"
-                  id="login-email"
-                  type="email"
+                  id="login-username"
+                  type="text"
                   autoComplete="username"
-                  value={email}
-                  onChange={(event) => setEmail(event.target.value)}
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  value={username}
+                  onChange={(event) => setUsername(event.target.value)}
                   placeholder={t("login.emailPlaceholder")}
                   required
                 />

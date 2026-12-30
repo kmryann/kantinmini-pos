@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/Icon";
-import { LanguageSwitch } from "@/components/LanguageSwitch";
 import { api } from "@/lib/api-client";
 import type { PublicSettings } from "@/lib/api-types";
 import { useLanguage } from "@/lib/i18n";
@@ -574,7 +573,6 @@ export default function LandingPage() {
         </div>
         <div className="shell footer-bottom">
           <p>© 2026 Kantin Mini.</p>
-          {/* <LanguageSwitch dark /> */}
         </div>
       </footer>
 

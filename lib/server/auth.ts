@@ -10,7 +10,7 @@ const SESSION_DAYS = 7;
 type SessionRow = {
   id: string;
   name: string;
-  email: string;
+  username: string;
   role: Role;
   active: boolean;
 };
@@ -51,7 +51,7 @@ export async function getSessionUser(): Promise<SessionUser | null> {
 
   const db = await getDb();
   const result = await db.query<SessionRow>(
-    `select a.id, a.name, a.email, a.role, a.active
+    `select a.id, a.name, a.username, a.role, a.active
        from sessions s
        join staff_accounts a on a.id = s.account_id
       where s.token_hash = $1 and s.expires_at > now()
@@ -72,15 +72,15 @@ export async function requireStaff(roles?: Role[]) {
   return user;
 }
 
-export async function loginWithPassword(email: string, password: string) {
+export async function loginWithPassword(username: string, password: string) {
   const db = await getDb();
   const result = await db.query<{ id: string; password_hash: string; active: boolean }>(
-    "select id, password_hash, active from staff_accounts where lower(email) = lower($1) limit 1",
-    [email.trim()],
+    "select id, password_hash, active from staff_accounts where lower(username) = lower($1) limit 1",
+    [username.trim()],
   );
   const account = result.rows[0];
   if (!account || !account.active || !verifyPassword(password, account.password_hash)) {
-    throw new ApiError(401, "Email atau kata sandi salah.");
+    throw new ApiError(401, "Username atau kata sandi salah.");
   }
   await db.query("update staff_accounts set last_login_at = now() where id = $1", [account.id]);
   await createSession(account.id);

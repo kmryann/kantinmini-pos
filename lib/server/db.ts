@@ -6,7 +6,7 @@ import { KANTIN_DATA } from "@/lib/data";
 import type { AppSettings, Localized, OrderItem, OrderSource, OrderStatus, PaymentMethod, PaymentStatus } from "@/lib/api-types";
 import { createPaymentCode, createToken, hashPassword } from "@/lib/server/crypto";
 
-const SCHEMA_VERSION = 9;
+const SCHEMA_VERSION = 10;
 
 type DbGlobal = typeof globalThis & {
   __kantinDbPromise?: Promise<PGlite>;
@@ -81,7 +81,7 @@ const schema = `
   create table if not exists staff_accounts (
     id text primary key,
     name text not null,
-    email text not null unique,
+    username text not null unique,
     role text not null check (role in ('cashier', 'manager', 'admin')),
     active boolean not null default true,
     password_hash text not null,
@@ -89,6 +89,19 @@ const schema = `
     created_at timestamptz not null default now(),
     updated_at timestamptz not null default now()
   );
+
+  do $$
+  begin
+    if exists (
+      select 1 from information_schema.columns
+      where table_name = 'staff_accounts' and column_name = 'email'
+    ) and not exists (
+      select 1 from information_schema.columns
+      where table_name = 'staff_accounts' and column_name = 'username'
+    ) then
+      alter table staff_accounts rename column email to username;
+    end if;
+  end $$;
 
   create table if not exists sessions (
     id text primary key,
@@ -255,6 +268,33 @@ async function seed(db: PGlite) {
         ],
       );
     }
+    const legacyAccounts = await db.query<{ count: string }>(
+      "select count(*)::text as count from staff_accounts where username like '%@kantinmini.id'",
+    );
+    if (Number(legacyAccounts.rows[0]?.count || 0) > 0) {
+      await db.query("delete from staff_accounts where username like '%@kantinmini.id'");
+      const accounts = KANTIN_DATA.accounts || [];
+      for (const account of accounts) {
+        await db.query(
+          `insert into staff_accounts (id, name, username, role, active, password_hash)
+           values ($1,$2,$3,$4,$5,$6)
+           on conflict (username) do update set
+             name = excluded.name,
+             role = excluded.role,
+             active = excluded.active,
+             password_hash = excluded.password_hash,
+             updated_at = now()`,
+          [
+            account.id,
+            account.name,
+            account.username,
+            account.role,
+            account.active !== false,
+            hashPassword("kantinmini1986"),
+          ],
+        );
+      }
+    }
     return;
   }
 
@@ -299,15 +339,15 @@ async function seed(db: PGlite) {
     for (let index = 0; index < accounts.length; index += 1) {
       const account = accounts[index];
       await tx.query(
-        `insert into staff_accounts (id, name, email, role, active, password_hash, last_login_at)
+        `insert into staff_accounts (id, name, username, role, active, password_hash, last_login_at)
          values ($1,$2,$3,$4,$5,$6,$7)`,
         [
           account.id,
           account.name,
-          account.email,
+          account.username,
           account.role,
           account.active !== false,
-          hashPassword("kantin123"),
+          hashPassword("kantinmini1986"),
           new Date(Date.now() - (index + 1) * 3600000).toISOString(),
         ],
       );

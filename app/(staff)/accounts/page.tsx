@@ -23,7 +23,7 @@ export default function AccountsPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
+  const [username, setUsername] = useState("");
   const [role, setRole] = useState<Role>("cashier");
   const [active, setActive] = useState(true);
   const [password, setPassword] = useState("");
@@ -47,7 +47,7 @@ export default function AccountsPage() {
     return accounts.filter((account) => {
       if (roleFilter !== "all" && account.role !== roleFilter) return false;
       if (!query) return true;
-      return `${account.name} ${account.email}`.toLowerCase().includes(query);
+      return `${account.name} ${account.username}`.toLowerCase().includes(query);
     });
   }, [accounts, search, roleFilter]);
 
@@ -55,7 +55,7 @@ export default function AccountsPage() {
     const account = id ? accounts.find((entry) => entry.id === id) : null;
     setEditingId(id);
     setName(account ? account.name : "");
-    setEmail(account ? account.email : "");
+    setUsername(account ? account.username : "");
     setRole(account ? account.role : "cashier");
     setActive(account ? account.active : true);
     setPassword("");
@@ -64,7 +64,7 @@ export default function AccountsPage() {
 
   const save = async (event: FormEvent) => {
     event.preventDefault();
-    if (!name.trim() || !email.trim() || saving) return;
+    if (!name.trim() || !username.trim() || saving) return;
     if (!editingId && password.trim().length < 6) {
       toast(lang === "id" ? "Kata sandi minimal 6 karakter." : "Password must be at least 6 characters.", "error");
       return;
@@ -74,7 +74,7 @@ export default function AccountsPage() {
       const existing = editingId ? accounts.find((entry) => entry.id === editingId) : null;
       const payload = {
         name: name.trim(),
-        email: email.trim(),
+        username: username.trim().toLowerCase(),
         role,
         active,
         ...(password.trim() ? { password: password.trim() } : {}),
@@ -167,7 +167,7 @@ export default function AccountsPage() {
                       <span className="avatar">{initials(account.name)}</span>
                       <div>
                         <div className="cell-strong">{account.name}</div>
-                        <div className="cell-muted">{account.email}</div>
+                        <div className="cell-muted">@{account.username}</div>
                       </div>
                     </div>
                   </td>
@@ -210,8 +210,18 @@ export default function AccountsPage() {
                     <input className="input" id="account-name" value={name} onChange={(event) => setName(event.target.value)} required maxLength={60} />
                   </div>
                   <div className="field field-full">
-                    <label htmlFor="account-email">{t("accounts.email")}</label>
-                    <input className="input" id="account-email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} required maxLength={80} />
+                    <label htmlFor="account-username">{t("accounts.email")}</label>
+                    <input
+                      className="input"
+                      id="account-username"
+                      type="text"
+                      autoCapitalize="none"
+                      spellCheck={false}
+                      value={username}
+                      onChange={(event) => setUsername(event.target.value)}
+                      required
+                      maxLength={40}
+                    />
                   </div>
                   <div className="field field-full">
                     <label htmlFor="account-password">{lang === "id" ? "Kata sandi" : "Password"}</label>

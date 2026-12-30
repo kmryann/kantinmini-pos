@@ -6,7 +6,7 @@ import { hashPassword } from "@/lib/server/crypto";
 type Row = {
   id: string;
   name: string;
-  email: string;
+  username: string;
   role: "cashier" | "manager" | "admin";
   active: boolean;
   last_login_at: string | Date | null;
@@ -16,7 +16,7 @@ type Row = {
 const serialize = (row: Row) => ({
   id: row.id,
   name: row.name,
-  email: row.email,
+  username: row.username,
   role: row.role,
   active: row.active,
   lastLoginAt: row.last_login_at ? new Date(row.last_login_at).toISOString() : null,
@@ -34,10 +34,11 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     if (!current) throw new ApiError(404, "Akun tidak ditemukan.");
     const nextActive = body.active !== undefined ? Boolean(body.active) : current.active;
     const nextRole = body.role ?? current.role;
-    const nextEmail = body.email ?? current.email;
-    if (nextEmail.toLowerCase() !== current.email.toLowerCase()) {
-      const duplicate = await db.query("select 1 from staff_accounts where lower(email)=lower($1) and id<>$2", [nextEmail, id]);
-      if (duplicate.rows.length) throw new ApiError(409, "Email sudah digunakan.");
+    const nextUsername = body.username !== undefined ? String(body.username).trim().toLowerCase() : current.username;
+    if (!nextUsername) throw new ApiError(400, "Username wajib diisi.");
+    if (nextUsername.toLowerCase() !== current.username.toLowerCase()) {
+      const duplicate = await db.query("select 1 from staff_accounts where lower(username)=lower($1) and id<>$2", [nextUsername, id]);
+      if (duplicate.rows.length) throw new ApiError(409, "Username sudah digunakan.");
     }
     if (current.role === "admin" && (nextRole !== "admin" || !nextActive)) {
       const activeAdmins = await db.query<{ count: string }>(
@@ -53,10 +54,10 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     const password = body.password ? hashPassword(String(body.password)) : null;
     await db.query(
       `update staff_accounts set
-        name=$1, email=$2, role=$3, active=$4, updated_at=now()
+        name=$1, username=$2, role=$3, active=$4, updated_at=now()
         ${password ? ", password_hash=$6" : ""}
        where id=$5`,
-      [body.name ?? current.name, nextEmail, nextRole, nextActive, id, ...(password ? [password] : [])],
+      [body.name ?? current.name, nextUsername, nextRole, nextActive, id, ...(password ? [password] : [])],
     );
     const result = await db.query<Row>("select * from staff_accounts where id=$1", [id]);
     return ok(serialize(result.rows[0]));

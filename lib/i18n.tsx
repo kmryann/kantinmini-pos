@@ -23,25 +23,20 @@ const LanguageContext = createContext<LanguageContextValue | null>(null);
 const STORAGE_KEY = "kantin-mini-language";
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
-  const [lang, setLang] = useState<Language>("id");
+  const [lang] = useState<Language>("id");
 
   useEffect(() => {
+    document.documentElement.lang = "id";
     try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved === "en" || saved === "id") setLang(saved);
+      localStorage.setItem(STORAGE_KEY, "id");
     } catch {
       // Storage may be unavailable.
     }
   }, []);
 
-  useEffect(() => {
-    document.documentElement.lang = lang;
-    try {
-      localStorage.setItem(STORAGE_KEY, lang);
-    } catch {
-      // Storage may be unavailable.
-    }
-  }, [lang]);
+  const setLanguage = useCallback((_next: Language) => {
+    // Fokus Bahasa Indonesia saat ini.
+  }, []);
 
   const t = useCallback(
     (key: string, vars: Vars = {}) => {
@@ -56,8 +51,8 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   );
 
   const value = useMemo(
-    () => ({ lang, setLanguage: setLang, t }),
-    [lang, t],
+    () => ({ lang, setLanguage, t }),
+    [lang, setLanguage, t],
   );
 
   return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>;

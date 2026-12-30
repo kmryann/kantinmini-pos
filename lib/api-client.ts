@@ -53,8 +53,8 @@ export const api = {
   simulatePayment: (token: string) =>
     request<Order>(`/api/orders/${token}/pay`, json("POST")),
   session: () => request<{ user: SessionUser | null }>("/api/auth/session"),
-  login: (email: string, password: string) =>
-    request<SessionUser>("/api/auth/login", json("POST", { email, password })),
+  login: (username: string, password: string) =>
+    request<SessionUser>("/api/auth/login", json("POST", { username, password })),
   demoLogin: (role: Role) => request<SessionUser>("/api/auth/demo", json("POST", { role })),
   logout: () => request<{ ok: true }>("/api/auth/logout", json("POST")),
   staffOrders: () => request<Order[]>("/api/staff/orders"),
@@ -70,9 +70,9 @@ export const api = {
     return request<ReportSummary>(`/api/staff/reports?${search.toString()}`);
   },
   accounts: () => request<StaffAccount[]>("/api/staff/accounts"),
-  createAccount: (input: { name: string; email: string; role: Role; active: boolean; password: string }) =>
+  createAccount: (input: { name: string; username: string; role: Role; active: boolean; password: string }) =>
     request<StaffAccount>("/api/staff/accounts", json("POST", input)),
-  updateAccount: (id: string, input: Partial<{ name: string; email: string; role: Role; active: boolean; password: string }>) =>
+  updateAccount: (id: string, input: Partial<{ name: string; username: string; role: Role; active: boolean; password: string }>) =>
     request<StaffAccount>(`/api/staff/accounts/${id}`, json("PATCH", input)),
   printSettings: () => request<{ name: string; address: string; receiptWidth: "58" | "80"; autoKitchen: boolean; autoCustomer: boolean }>("/api/staff/print-settings"),
   staffSettings: () => request<AppSettings>("/api/staff/settings"),

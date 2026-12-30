@@ -98,7 +98,7 @@ export type CreateOrderInput = {
 export type SessionUser = {
   id: string;
   name: string;
-  email: string;
+  username: string;
   role: Role;
   active: boolean;
 };

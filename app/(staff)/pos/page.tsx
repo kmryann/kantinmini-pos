@@ -1,13 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "@/components/Icon";
 import { useToast } from "@/components/ToastProvider";
 import { api } from "@/lib/api-client";
 import type { MenuItem, Order } from "@/lib/api-types";
-import { formatIDR } from "@/lib/format";
-import { localized, optionLabelsFor } from "@/lib/order-utils";
+import { formatIDR, formatTime } from "@/lib/format";
+import { localized, optionLabelsFor, orderItemSummary } from "@/lib/order-utils";
 import { useMenuData } from "@/lib/use-menu";
 import { useLanguage } from "@/lib/i18n";
 
@@ -29,8 +29,10 @@ export default function PosPage() {
   const [orderType, setOrderType] = useState<"dine-in" | "takeaway">("dine-in");
   const [table, setTable] = useState("3");
   const [customer, setCustomer] = useState("");
+  const [customerError, setCustomerError] = useState(false);
   const [payment, setPayment] = useState<"Cash" | "QRIS">("Cash");
   const [cashReceived, setCashReceived] = useState("");
+  const [cashError, setCashError] = useState(false);
   const [items, setItems] = useState<PosLine[]>([]);
   const [orderOpen, setOrderOpen] = useState(false);
   const [optionItem, setOptionItem] = useState<MenuItem | null>(null);
@@ -39,20 +41,31 @@ export default function PosPage() {
   const [noteLineId, setNoteLineId] = useState<string | null>(null);
   const [noteValue, setNoteValue] = useState("");
   const [qrisOrder, setQrisOrder] = useState<Order | null>(null);
-  const [successCode, setSuccessCode] = useState("");
+  const [lastOrder, setLastOrder] = useState<Order | null>(null);
+  const [receiptOrder, setReceiptOrder] = useState<Order | null>(null);
+  const [receiptWidth, setReceiptWidth] = useState("80");
   const [successOpen, setSuccessOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const customerInputRef = useRef<HTMLInputElement | null>(null);
+  const cashInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     document.title = "POS · Kantin Mini";
   }, [lang]);
 
   useEffect(() => {
+    api
+      .printSettings()
+      .then((settings) => setReceiptWidth(settings.receiptWidth || "80"))
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
     document.body.classList.toggle("pos-order-open", orderOpen);
     return () => document.body.classList.remove("pos-order-open");
   }, [orderOpen]);
 
-  const anyModal = Boolean(optionItem || noteLineId || qrisOrder || successOpen);
+  const anyModal = Boolean(optionItem || noteLineId || qrisOrder || successOpen || receiptOrder);
   useEffect(() => {
     document.body.classList.toggle("modal-open", anyModal);
     return () => document.body.classList.remove("modal-open");
@@ -79,7 +92,11 @@ export default function PosPage() {
     [items, menu],
   );
   const itemCount = items.reduce((sum, line) => sum + line.qty, 0);
-  const change = Math.max(0, Number(cashReceived || 0) - total);
+  const hasCashInput = cashReceived.trim() !== "";
+  const cashAmount = hasCashInput ? Number(cashReceived) : 0;
+  const isCashShort = payment === "Cash" && hasCashInput && total > 0 && cashAmount < total;
+  const change = Math.max(0, cashAmount - total);
+  const shortAmount = Math.max(0, total - cashAmount);
   const tableLabel = `${t("label.table")} ${String(table).padStart(2, "0")}`;
   const optionComplete = optionItem
     ? optionItem.options.every((group) => optionSelections[group.id])
@@ -105,6 +122,34 @@ export default function PosPage() {
     });
   };
 
+  const decreaseItem = (item: MenuItem) => {
+    const target = items.find((line) => line.menuId === item.id);
+    if (!target) return;
+
+    setItems((current) => {
+      const match = current.find((line) => line.lineId === target.lineId);
+      if (!match) return current;
+      if (match.qty <= 1) {
+        return current.filter((line) => line.lineId !== target.lineId);
+      }
+      return current.map((line) =>
+        line.lineId === target.lineId ? { ...line, qty: line.qty - 1 } : line,
+      );
+    });
+
+    if (item.options.length > 0) {
+      const variantLabel = optionLabelsFor(item, target.options)
+        .map((label) => localized(label, lang))
+        .join(", ");
+      const itemName = localized(item.name, lang);
+      toast(
+        variantLabel
+          ? `Dikurangi 1× ${itemName} (${variantLabel})`
+          : `Dikurangi 1× ${itemName}`,
+      );
+    }
+  };
+
   const openOptions = (item: MenuItem) => {
     setOptionItem(item);
     setOptionSelections({});
@@ -114,14 +159,16 @@ export default function PosPage() {
   const resetOrder = () => {
     setItems([]);
     setCustomer("");
+    setCustomerError(false);
     setCashReceived("");
+    setCashError(false);
     setPayment("Cash");
     setOrderType("dine-in");
     setTable("3");
   };
 
   const showSuccess = (order: Order) => {
-    setSuccessCode(order.code);
+    setLastOrder(order);
     setSuccessOpen(true);
     setOrderOpen(false);
     setQrisOrder(null);
@@ -130,14 +177,25 @@ export default function PosPage() {
 
   const submitPayment = async () => {
     if (!items.length) return;
-    if (payment === "Cash" && Number(cashReceived || 0) < total) {
+    const trimmedCustomer = customer.trim();
+    if (!trimmedCustomer) {
+      setCustomerError(true);
+      customerInputRef.current?.focus();
+      toast(t("pos.customerRequired"), "error");
+      return;
+    }
+    if (payment === "Cash" && (!hasCashInput || cashAmount < total)) {
+      setCashError(true);
+      cashInputRef.current?.focus();
       toast(t("pos.cashShort"), "error");
       return;
     }
+    setCustomerError(false);
+    setCashError(false);
     setSubmitting(true);
     try {
       const order = await api.createPosOrder({
-        customer: customer.trim() || t("pos.walkIn"),
+        customer: trimmedCustomer,
         type: orderType,
         table: orderType === "dine-in" ? Number(table) : null,
         items: items.map((line) => ({
@@ -159,6 +217,32 @@ export default function PosPage() {
       setSubmitting(false);
     }
   };
+
+  const receiptTypeLabel = (order: Order) =>
+    order.type === "takeaway"
+      ? t("label.takeaway")
+      : `${t("label.dineIn")} · ${t("label.table")} ${String(order.table || 1).padStart(2, "0")}`;
+
+  const receiptItemRows = (order: Order, withPrice: boolean) =>
+    order.items.map((item, index) => (
+      <div className="receipt-line" key={`${item.menuId}-${index}`}>
+        <span>
+          {localized(item.name, lang)} × {item.qty}
+          {orderItemSummary(item, lang) ? <><br /><small>{orderItemSummary(item, lang)}</small></> : null}
+          {item.note ? <><br /><small>{item.note}</small></> : null}
+        </span>
+        {withPrice ? <span>{formatIDR(item.price * item.qty)}</span> : null}
+      </div>
+    ));
+
+  const receiptStatus = (order: Order) =>
+    order.paymentStatus === "paid"
+      ? t("label.paid")
+      : order.paymentStatus === "expired"
+        ? t("label.expired")
+        : order.paymentStatus === "cancelled"
+          ? t("label.cancelled")
+          : t("label.pending");
 
   const simulateQris = async () => {
     if (!qrisOrder) return;
@@ -199,63 +283,87 @@ export default function PosPage() {
               </button>
             ))}
           </div>
-          <div className="menu-grid">
-            {menuLoading ? (
-              <div className="empty-state" style={{ gridColumn: "1/-1" }}>
-                <span className="empty-icon"><Icon name="refresh" /></span>
-                <h3>{lang === "id" ? "Memuat menu…" : "Loading menu…"}</h3>
-              </div>
-            ) : menuError ? (
-              <div className="empty-state" style={{ gridColumn: "1/-1" }}>
-                <span className="empty-icon"><Icon name="alert" /></span>
-                <h3>{lang === "id" ? "Menu gagal dimuat" : "Could not load menu"}</h3>
-                <button className="btn btn-primary btn-sm" type="button" onClick={() => void reloadMenu()}>
-                  {lang === "id" ? "Coba lagi" : "Try again"}
-                </button>
-              </div>
-            ) : filtered.length === 0 ? (
-              <div className="empty-state" style={{ gridColumn: "1/-1" }}>
-                <span className="empty-icon"><Icon name="search" /></span>
-                <h3>{t("menus.empty")}</h3>
-              </div>
-            ) : (
-              filtered.map((item) => {
-                const category = menuCategories.find((entry) => entry.id === item.category);
-                const meta = item.available
-                  ? item.options.length
-                    ? t("pos.customizable")
-                    : category
-                      ? localized(category.name, lang)
-                      : ""
-                  : t("label.soldOut");
-                return (
-                  <article className={`pos-menu-card ${item.available ? "" : "is-soldout"}`} key={item.id}>
-                    <div className="pos-menu-image">
-                      <img src={item.image} alt={localized(item.name, lang)} width={800} height={800} decoding="async" />
-                    </div>
-                    <div className="pos-menu-copy">
-                      <h3>{localized(item.name, lang)}</h3>
-                      <p>{formatIDR(item.price)}</p>
-                      <small>{meta}</small>
-                    </div>
-                    <button
-                      className="pos-add"
-                      type="button"
-                      disabled={!item.available}
-                      aria-label={`${t("action.add")} ${localized(item.name, lang)}`}
-                      onClick={() => {
-                        if (!item.available) return;
-                        if (item.options.length) openOptions(item);
-                        else addLine(item, 1, [], "");
-                      }}
+          <div className="pos-menu-scroll">
+            <div className="menu-grid">
+              {menuLoading ? (
+                <div className="empty-state" style={{ gridColumn: "1/-1" }}>
+                  <span className="empty-icon"><Icon name="refresh" /></span>
+                  <h3>{lang === "id" ? "Memuat menu…" : "Loading menu…"}</h3>
+                </div>
+              ) : menuError ? (
+                <div className="empty-state" style={{ gridColumn: "1/-1" }}>
+                  <span className="empty-icon"><Icon name="alert" /></span>
+                  <h3>{lang === "id" ? "Menu gagal dimuat" : "Could not load menu"}</h3>
+                  <button className="btn btn-primary btn-sm" type="button" onClick={() => void reloadMenu()}>
+                    {lang === "id" ? "Coba lagi" : "Try again"}
+                  </button>
+                </div>
+              ) : filtered.length === 0 ? (
+                <div className="empty-state" style={{ gridColumn: "1/-1" }}>
+                  <span className="empty-icon"><Icon name="search" /></span>
+                  <h3>{t("menus.empty")}</h3>
+                </div>
+              ) : (
+                filtered.map((item) => {
+                  const itemQty = items.reduce(
+                    (sum, line) => (line.menuId === item.id ? sum + line.qty : sum),
+                    0,
+                  );
+                  return (
+                    <article
+                      className={`pos-menu-card ${item.available ? "" : "is-soldout"} ${itemQty > 0 ? "is-in-order" : ""}`}
+                      key={item.id}
                     >
-                      <Icon name="plus" />
-                      <span>{t("action.add")}</span>
-                    </button>
-                  </article>
-                );
-              })
-            )}
+                      <div className="pos-menu-image">
+                        <img src={item.image} alt={localized(item.name, lang)} width={800} height={800} decoding="async" />
+                      </div>
+                      <div className="pos-menu-copy">
+                        <h3>{localized(item.name, lang)}</h3>
+                        <p>{formatIDR(item.price)}</p>
+                        {!item.available ? <small>{t("label.soldOut")}</small> : null}
+                      </div>
+                      {itemQty > 0 && item.available ? (
+                        <div className="pos-card-qty" aria-label={`Jumlah ${localized(item.name, lang)}`}>
+                          <button
+                            type="button"
+                            aria-label={`Kurangi ${localized(item.name, lang)}`}
+                            onClick={() => decreaseItem(item)}
+                          >
+                            <Icon name="minus" />
+                          </button>
+                          <span>{itemQty}</span>
+                          <button
+                            type="button"
+                            aria-label={`${t("action.add")} ${localized(item.name, lang)}`}
+                            onClick={() => {
+                              if (item.options.length) openOptions(item);
+                              else addLine(item, 1, [], "");
+                            }}
+                          >
+                            <Icon name="plus" />
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          className="pos-add"
+                          type="button"
+                          disabled={!item.available}
+                          aria-label={`${t("action.add")} ${localized(item.name, lang)}`}
+                          onClick={() => {
+                            if (!item.available) return;
+                            if (item.options.length) openOptions(item);
+                            else addLine(item, 1, [], "");
+                          }}
+                        >
+                          <Icon name="plus" />
+                          <span>{t("action.add")}</span>
+                        </button>
+                      )}
+                    </article>
+                  );
+                })
+              )}
+            </div>
           </div>
         </section>
 
@@ -266,6 +374,17 @@ export default function PosPage() {
               <p>{orderType === "takeaway" ? t("label.takeaway") : `${t("label.dineIn")} · ${tableLabel}`}</p>
             </div>
             <div className="page-actions">
+              {lastOrder ? (
+                <button
+                  className="icon-btn"
+                  type="button"
+                  aria-label={`${t("pos.printReceipt")} ${lastOrder.code}`}
+                  title={`${t("pos.printReceipt")} (${lastOrder.code})`}
+                  onClick={() => setReceiptOrder(lastOrder)}
+                >
+                  <Icon name="printer" />
+                </button>
+              ) : null}
               <button
                 className="icon-btn"
                 type="button"
@@ -284,7 +403,7 @@ export default function PosPage() {
             </div>
           </div>
 
-          <div className="pos-order-body">
+          <div className="pos-order-meta">
             <div className="pos-type" role="group" aria-label={t("pos.orderType")}>
               {(["dine-in", "takeaway"] as const).map((value) => (
                 <button
@@ -298,7 +417,7 @@ export default function PosPage() {
               ))}
             </div>
 
-            <div className="pos-customer">
+            <div className={`pos-customer ${orderType === "dine-in" ? "has-table" : ""}`}>
               {orderType === "dine-in" ? (
                 <div className="field">
                   <label htmlFor="pos-table">{t("label.table")}</label>
@@ -312,18 +431,29 @@ export default function PosPage() {
                 </div>
               ) : null}
               <div className="field">
-                <label htmlFor="pos-customer">{t("pos.customerName")}</label>
+                <label htmlFor="pos-customer">
+                  {t("pos.customerName")} <span className="field-req" aria-hidden="true">*</span>
+                </label>
                 <input
-                  className="input"
+                  ref={customerInputRef}
+                  className={`input ${customerError ? "is-error" : ""}`}
                   id="pos-customer"
+                  required
+                  aria-invalid={customerError}
                   value={customer}
-                  onChange={(event) => setCustomer(event.target.value)}
+                  onChange={(event) => {
+                    const next = event.target.value;
+                    setCustomer(next);
+                    if (customerError && next.trim()) setCustomerError(false);
+                  }}
                   placeholder={t("pos.customerPlaceholder")}
                   maxLength={60}
                 />
               </div>
             </div>
+          </div>
 
+          <div className="pos-order-items-scroll">
             {items.length === 0 ? (
               <div className="pos-empty">
                 <Icon name="cart" />
@@ -378,7 +508,9 @@ export default function PosPage() {
                 })}
               </ul>
             )}
+          </div>
 
+          <div className="pos-order-summary">
             <div className="pos-totals">
               <div className="pos-total-row">
                 <span>{t("label.total")}</span>
@@ -394,7 +526,10 @@ export default function PosPage() {
                     type="button"
                     className={`payment-option ${payment === value ? "is-active" : ""}`}
                     key={value}
-                    onClick={() => setPayment(value)}
+                    onClick={() => {
+                      setPayment(value);
+                      if (value !== "Cash") setCashError(false);
+                    }}
                   >
                     <Icon name={value === "Cash" ? "banknote" : "qr"} />
                     <span>{value === "Cash" ? t("label.cash") : t("label.qris")}</span>
@@ -406,19 +541,33 @@ export default function PosPage() {
                   <div className="field">
                     <label htmlFor="pos-cash-received">{t("pos.cashReceived")}</label>
                     <input
-                      className="input"
+                      ref={cashInputRef}
+                      className={`input ${cashError ? "is-error" : ""}`}
                       id="pos-cash-received"
                       type="number"
                       min={0}
                       inputMode="numeric"
+                      aria-invalid={cashError}
                       value={cashReceived}
-                      onChange={(event) => setCashReceived(event.target.value)}
+                      onChange={(event) => {
+                        const next = event.target.value;
+                        setCashReceived(next);
+                        if (cashError && next.trim() !== "" && Number(next) >= total) {
+                          setCashError(false);
+                        }
+                      }}
                       placeholder="0"
                     />
                   </div>
-                  <div className="pos-total-row">
-                    <span>{t("pos.change")}</span>
-                    <strong style={{ fontSize: "0.9rem" }}>{formatIDR(change)}</strong>
+                  <div className={`pos-change-readout ${isCashShort ? "is-short" : ""}`}>
+                    <span>{isCashShort ? "Kurang" : t("pos.change")}</span>
+                    <strong>
+                      {isCashShort
+                        ? `-${formatIDR(shortAmount)}`
+                        : hasCashInput
+                          ? formatIDR(change)
+                          : "—"}
+                    </strong>
                   </div>
                 </div>
               ) : null}
@@ -571,7 +720,7 @@ export default function PosPage() {
         </div>
       ) : null}
 
-      {successOpen ? (
+      {successOpen && lastOrder ? (
         <div className="modal is-open" role="dialog" aria-modal="true" aria-labelledby="pos-success-title">
           <div className="modal-card">
             <div className="modal-body">
@@ -581,13 +730,82 @@ export default function PosPage() {
                 <p>{t("pos.newOrderDesc")}</p>
                 <div className="pos-success-code">
                   <span>{t("pos.orderCode")}</span>
-                  <strong>{successCode}</strong>
+                  <strong>{lastOrder.code}</strong>
                 </div>
               </div>
             </div>
             <div className="modal-foot">
               <button className="btn btn-outline" type="button" onClick={() => setSuccessOpen(false)}>{t("pos.newOrder")}</button>
-              <Link className="btn btn-primary" href="/orders">{t("pos.viewOrders")}</Link>
+              <Link className="btn btn-outline" href="/orders">{t("pos.viewOrders")}</Link>
+              <button
+                className="btn btn-primary"
+                type="button"
+                onClick={() => {
+                  setSuccessOpen(false);
+                  setReceiptOrder(lastOrder);
+                }}
+              >
+                <Icon name="printer" />
+                {t("pos.printReceipt")}
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {receiptOrder ? (
+        <div className="modal is-open" role="dialog" aria-modal="true" aria-labelledby="pos-receipt-title">
+          <div className="modal-card modal-card-wide">
+            <div className="modal-head">
+              <div>
+                <h2 id="pos-receipt-title">{t("orders.printTitle")}</h2>
+                <p>{receiptOrder.code} · {receiptTypeLabel(receiptOrder)} · {receiptWidth} mm</p>
+              </div>
+              <button className="icon-btn" type="button" aria-label={t("action.close")} onClick={() => setReceiptOrder(null)}>
+                <Icon name="x" />
+              </button>
+            </div>
+            <div className="modal-body">
+              <p className="field-hint">{t("orders.printHint")}</p>
+              <div className="print-area" style={{ display: "flex", flexWrap: "wrap", gap: 14, marginTop: 14 }}>
+                <div className="receipt-paper" data-width={receiptWidth}>
+                  <h4>Kantin Mini</h4>
+                  <p className="receipt-sub">{t("receipt.kitchen")}</p>
+                  <hr />
+                  <div className="receipt-line"><span>{t("orders.openCode")}</span><span>{receiptOrder.code}</span></div>
+                  <div className="receipt-line"><span>{t("label.type")}</span><span>{receiptTypeLabel(receiptOrder)}</span></div>
+                  <div className="receipt-line"><span>{t("label.customer")}</span><span>{receiptOrder.customer}</span></div>
+                  <div className="receipt-line"><span>{t("label.time")}</span><span>{formatTime(receiptOrder.createdAt, lang)}</span></div>
+                  <hr />
+                  {receiptItemRows(receiptOrder, false)}
+                  <hr />
+                  <p className="receipt-center">{t("receipt.kitchen")}</p>
+                </div>
+                <div className="receipt-paper" data-width={receiptWidth}>
+                  <h4>Kantin Mini</h4>
+                  <p className="receipt-sub">Gang Melong Kaler I No. 1</p>
+                  <p className="receipt-sub">{t("receipt.customer")}</p>
+                  <hr />
+                  <div className="receipt-line"><span>{t("orders.openCode")}</span><span>{receiptOrder.code}</span></div>
+                  <div className="receipt-line"><span>{t("label.type")}</span><span>{receiptTypeLabel(receiptOrder)}</span></div>
+                  <div className="receipt-line"><span>{t("label.customer")}</span><span>{receiptOrder.customer}</span></div>
+                  <div className="receipt-line"><span>{t("label.time")}</span><span>{formatTime(receiptOrder.createdAt, lang)}</span></div>
+                  <hr />
+                  {receiptItemRows(receiptOrder, true)}
+                  <hr />
+                  <div className="receipt-total-line"><span>{t("label.total")}</span><span>{formatIDR(receiptOrder.total)}</span></div>
+                  <div className="receipt-line"><span>{receiptOrder.payment}</span><span>{receiptStatus(receiptOrder)}</span></div>
+                  <hr />
+                  <p className="receipt-thanks">{t("receipt.thankYou")}</p>
+                </div>
+              </div>
+            </div>
+            <div className="modal-foot">
+              <button className="btn btn-outline" type="button" onClick={() => setReceiptOrder(null)}>{t("action.close")}</button>
+              <button className="btn btn-primary" type="button" onClick={() => window.print()}>
+                <Icon name="printer" />
+                {t("action.print")}
+              </button>
             </div>
           </div>
         </div>
